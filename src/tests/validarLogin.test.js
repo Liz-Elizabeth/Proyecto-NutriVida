@@ -127,11 +127,11 @@ describe('Validaciones del Login NutriVida', () => {
   // PRUEBA 6: CONTRASEÑA MUY LARGA
   // ==========================================
 
-  it('Rechaza una contraseña de 11 caracteres', () => {
+  it('Rechaza una contraseña de más de 72 caracteres', () => {
 
     // ARRANGE
     const correo = 'ana@gmail.com'
-    const password = '12345678901'
+    const password = '1'.repeat(73)
 
     // ACT
     const resultado = validarLogin(correo, password)
@@ -140,7 +140,7 @@ describe('Validaciones del Login NutriVida', () => {
     expect(resultado.campo).toBe('passwordLogin')
 
     expect(resultado.mensaje).toBe(
-      'LA CONTRASEÑA NO PUEDE SUPERAR LOS 10 CARACTERES'
+      'LA CONTRASEÑA NO PUEDE SUPERAR LOS 72 CARACTERES'
     )
   })
 

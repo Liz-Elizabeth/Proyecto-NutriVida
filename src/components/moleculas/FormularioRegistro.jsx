@@ -420,8 +420,8 @@ function FormularioRegistro() {
             <input
               type="password"
               id="passwordRegistro"
-              maxLength="10"
-              placeholder="Entre 4 y 10 caracteres"
+              maxLength="72"
+              placeholder="Entre 8 y 72 caracteres"
               value={datos.passwordRegistro}
               onChange={cambiarCampo}
             />
@@ -437,7 +437,7 @@ function FormularioRegistro() {
             <input
               type="password"
               id="confirmarPassword"
-              maxLength="10"
+              maxLength="72"
               placeholder="Repite tu contraseña"
               value={datos.confirmarPassword}
               onChange={cambiarCampo}

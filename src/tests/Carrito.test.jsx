@@ -14,6 +14,7 @@ import {
   describe,
   it,
   expect,
+  vi,
   beforeEach,
   afterEach
 } from 'vitest'
@@ -29,352 +30,137 @@ import {
 import { MemoryRouter } from 'react-router-dom'
 
 import Carrito from '../pages/Carrito.jsx'
+import { listarServicios } from '../services/servicioService.js'
 
-// ==========================================
-// MOSTRAR EL COMPONENTE CARRITO
-// ==========================================
+// Simulamos la respuesta de Spring Boot para probar el carrito sin backend activo.
+vi.mock('../services/servicioService.js', () => ({
+  listarServicios: vi.fn()
+}))
 
-function mostrarCarrito() {
+const serviciosMock = [
+  { id: 3, nombre: 'Plan Integral Mensual', precio: 35000, activo: true },
+  { id: 2, nombre: 'Consulta Nutricional Inicial', precio: 20000, activo: true },
+  { id: 5, nombre: 'Plan Nutrición Deportiva', precio: 32000, activo: true }
+]
 
+async function mostrarCarrito() {
   render(
     <MemoryRouter>
       <Carrito />
     </MemoryRouter>
   )
+  await screen.findByRole('heading', { name: 'Servicios disponibles' })
 }
-
-// ==========================================
-// BUSCAR EL BOTÓN AGREGAR DE UN SERVICIO
-// ==========================================
 
 function buscarBotonAgregar(nombreServicio) {
-
-  // Buscamos la sección de servicios disponibles
-  const titulo = screen.getByRole('heading', {
-    name: 'Servicios disponibles'
-  })
-
+  const titulo = screen.getByRole('heading', { name: 'Servicios disponibles' })
   const seccion = titulo.closest('section')
-
-  // Buscamos el servicio por su nombre
-  const nombre = within(seccion).getByRole('heading', {
-    name: nombreServicio
-  })
-
-  const tarjeta = nombre.closest('article')
-
-  // Devolvemos el botón Agregar de esa tarjeta
-  return within(tarjeta).getByRole('button', {
-    name: 'Agregar'
-  })
+  const nombre = within(seccion).getByRole('heading', { name: nombreServicio })
+  return within(nombre.closest('article')).getByRole('button', { name: 'Agregar' })
 }
 
-// ==========================================
-// BUSCAR UN SERVICIO DENTRO DEL CARRITO
-// ==========================================
-
 function buscarProductoEnCarrito(nombreServicio) {
-
-  const titulo = screen.getByRole('heading', {
-    name: 'Mi carrito'
-  })
-
+  const titulo = screen.getByRole('heading', { name: 'Mi carrito' })
   const seccion = titulo.closest('section')
-
-  const nombre = within(seccion).getByRole('heading', {
-    name: nombreServicio
-  })
-
+  const nombre = within(seccion).getByRole('heading', { name: nombreServicio })
   return nombre.closest('article')
 }
 
-// ==========================================
-// PREPARAR CADA PRUEBA
-// ==========================================
-
 beforeEach(() => {
-
-  // Cada prueba comienza con un carrito limpio
   localStorage.clear()
+  listarServicios.mockResolvedValue(serviciosMock)
 })
 
 afterEach(() => {
-
-  // Eliminamos los componentes de la prueba
   cleanup()
+  vi.clearAllMocks()
 })
-
-// ==========================================
-// GRUPO DE PRUEBAS DEL CARRITO
-// ==========================================
 
 describe('Carrito de servicios NutriVida', () => {
 
-  // ========================================
-  // PRUEBA 36: CARRITO VACÍO
-  // ========================================
-
-  it('Muestra un mensaje cuando el carrito está vacío', () => {
-
-    // ARRANGE
-    mostrarCarrito()
-
-    // ACT
-    const mensaje = screen.getByText(
-      'Tu carrito está vacío.'
-    )
-
-    // ASSERT
-    expect(mensaje).toBeTruthy()
+  it('Muestra un mensaje cuando el carrito está vacío', async () => {
+    await mostrarCarrito()
+    expect(screen.getByText('Tu carrito está vacío.')).toBeTruthy()
   })
 
-  // ========================================
-  // PRUEBA 37: AGREGAR UN SERVICIO
-  // ========================================
+  it('Agrega un servicio con cantidad 1', async () => {
+    await mostrarCarrito()
+    fireEvent.click(buscarBotonAgregar('Plan Integral Mensual'))
 
-  it('Agrega un servicio con cantidad 1', () => {
-
-    // ARRANGE
-    mostrarCarrito()
-
-    // ACT
-    fireEvent.click(
-      buscarBotonAgregar('Plan Integral Mensual')
-    )
-
-    // ASSERT
-    expect(
-      screen.getByText('Servicios seleccionados: 1')
-    ).toBeTruthy()
-
-    expect(
-      screen.getByText('Total: $35.000')
-    ).toBeTruthy()
+    expect(screen.getByText('Servicios seleccionados: 1')).toBeTruthy()
+    expect(screen.getByText('Total: $35.000')).toBeTruthy()
   })
 
-  // ========================================
-  // PRUEBA 38: AUMENTAR CANTIDAD
-  // ========================================
+  it('Aumenta la cantidad y actualiza el total', async () => {
+    await mostrarCarrito()
+    fireEvent.click(buscarBotonAgregar('Plan Integral Mensual'))
+    fireEvent.click(screen.getByRole('button', { name: '+' }))
 
-  it('Aumenta la cantidad y actualiza el total', () => {
-
-    // ARRANGE
-    mostrarCarrito()
-
-    fireEvent.click(
-      buscarBotonAgregar('Plan Integral Mensual')
-    )
-
-    // ACT
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: '+'
-      })
-    )
-
-    // ASSERT
-    expect(
-      screen.getByText('Servicios seleccionados: 2')
-    ).toBeTruthy()
-
-    expect(
-      screen.getByText('Total: $70.000')
-    ).toBeTruthy()
+    expect(screen.getByText('Servicios seleccionados: 2')).toBeTruthy()
+    expect(screen.getByText('Total: $70.000')).toBeTruthy()
   })
 
-  // ========================================
-  // PRUEBA 39: DISMINUIR CANTIDAD
-  // ========================================
+  it('Disminuye la cantidad sin bajar de 1', async () => {
+    await mostrarCarrito()
+    fireEvent.click(buscarBotonAgregar('Plan Integral Mensual'))
+    fireEvent.click(screen.getByRole('button', { name: '+' }))
 
-  it('Disminuye la cantidad sin bajar de 1', () => {
-
-    // ARRANGE
-    mostrarCarrito()
-
-    fireEvent.click(
-      buscarBotonAgregar('Plan Integral Mensual')
-    )
-
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: '+'
-      })
-    )
-
-    // ACT
-    const botonMenos = screen.getByRole('button', {
-      name: '-'
-    })
-
+    const botonMenos = screen.getByRole('button', { name: '-' })
     fireEvent.click(botonMenos)
 
-    // ASSERT
-    expect(
-      screen.getByText('Servicios seleccionados: 1')
-    ).toBeTruthy()
-
-    expect(
-      screen.getByText('Total: $35.000')
-    ).toBeTruthy()
-
-    // El botón queda deshabilitado en cantidad 1
+    expect(screen.getByText('Servicios seleccionados: 1')).toBeTruthy()
+    expect(screen.getByText('Total: $35.000')).toBeTruthy()
     expect(botonMenos.disabled).toBe(true)
   })
 
-  // ========================================
-  // PRUEBA 40: DOS SERVICIOS DIFERENTES
-  // ========================================
+  it('Calcula el total de dos servicios diferentes', async () => {
+    await mostrarCarrito()
+    fireEvent.click(buscarBotonAgregar('Plan Integral Mensual'))
+    fireEvent.click(buscarBotonAgregar('Consulta Nutricional Inicial'))
 
-  it('Calcula el total de dos servicios diferentes', () => {
-
-    // ARRANGE
-    mostrarCarrito()
-
-    // ACT
-    fireEvent.click(
-      buscarBotonAgregar('Plan Integral Mensual')
-    )
-
-    fireEvent.click(
-      buscarBotonAgregar('Consulta Nutricional Inicial')
-    )
-
-    // ASSERT
-    expect(
-      screen.getByText('Servicios seleccionados: 2')
-    ).toBeTruthy()
-
-    // $35.000 + $20.000 = $55.000
-    expect(
-      screen.getByText('Total: $55.000')
-    ).toBeTruthy()
+    expect(screen.getByText('Servicios seleccionados: 2')).toBeTruthy()
+    expect(screen.getByText('Total: $55.000')).toBeTruthy()
   })
 
-  // ========================================
-  // PRUEBA 41: ELIMINAR UN SERVICIO
-  // ========================================
+  it('Elimina solamente el servicio seleccionado', async () => {
+    await mostrarCarrito()
+    fireEvent.click(buscarBotonAgregar('Plan Integral Mensual'))
+    fireEvent.click(buscarBotonAgregar('Consulta Nutricional Inicial'))
 
-  it('Elimina solamente el servicio seleccionado', () => {
+    const producto = buscarProductoEnCarrito('Plan Integral Mensual')
+    fireEvent.click(within(producto).getByRole('button', { name: 'Eliminar' }))
 
-    // ARRANGE
-    mostrarCarrito()
-
-    fireEvent.click(
-      buscarBotonAgregar('Plan Integral Mensual')
-    )
-
-    fireEvent.click(
-      buscarBotonAgregar('Consulta Nutricional Inicial')
-    )
-
-    // ACT
-    const producto = buscarProductoEnCarrito(
-      'Plan Integral Mensual'
-    )
-
-    fireEvent.click(
-      within(producto).getByRole('button', {
-        name: 'Eliminar'
-      })
-    )
-
-    // ASSERT
-    expect(
-      screen.getByText('Servicios seleccionados: 1')
-    ).toBeTruthy()
-
-    expect(
-      screen.getByText('Total: $20.000')
-    ).toBeTruthy()
+    expect(screen.getByText('Servicios seleccionados: 1')).toBeTruthy()
+    expect(screen.getByText('Total: $20.000')).toBeTruthy()
   })
 
-  // ========================================
-  // PRUEBA 42: VACIAR CARRITO
-  // ========================================
+  it('Vacía todos los servicios del carrito', async () => {
+    await mostrarCarrito()
+    fireEvent.click(buscarBotonAgregar('Plan Integral Mensual'))
+    fireEvent.click(screen.getByRole('button', { name: 'Vaciar carrito' }))
 
-  it('Vacía todos los servicios del carrito', () => {
-
-    // ARRANGE
-    mostrarCarrito()
-
-    fireEvent.click(
-      buscarBotonAgregar('Plan Integral Mensual')
-    )
-
-    // ACT
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Vaciar carrito'
-      })
-    )
-
-    // ASSERT
-    expect(
-      screen.getByText('Tu carrito está vacío.')
-    ).toBeTruthy()
+    expect(screen.getByText('Tu carrito está vacío.')).toBeTruthy()
   })
 
-  // ========================================
-  // PRUEBA 43: RECUPERAR DATOS GUARDADOS
-  // ========================================
-
-  it('Recupera un carrito almacenado en localStorage', () => {
-
-    // ARRANGE
+  it('Recupera un carrito almacenado en localStorage', async () => {
     localStorage.setItem(
-      'nutrividaCarrito',
-      JSON.stringify([
-        {
-          id: 4,
-          cantidad: 2
-        }
-      ])
+      'nutrividaCarritoV2',
+      JSON.stringify([{ id: 5, cantidad: 2 }])
     )
 
-    // ACT
-    mostrarCarrito()
+    await mostrarCarrito()
 
-    // ASSERT
-    expect(
-      buscarProductoEnCarrito('Plan Nutrición Deportiva')
-    ).toBeTruthy()
-
-    expect(
-      screen.getByText('Servicios seleccionados: 2')
-    ).toBeTruthy()
-
-    // $32.000 por 2 = $64.000
-    expect(
-      screen.getByText('Total: $64.000')
-    ).toBeTruthy()
+    expect(buscarProductoEnCarrito('Plan Nutrición Deportiva')).toBeTruthy()
+    expect(screen.getByText('Servicios seleccionados: 2')).toBeTruthy()
+    expect(screen.getByText('Total: $64.000')).toBeTruthy()
   })
 
-  // ========================================
-  // PRUEBA 44: GUARDAR EN LOCALSTORAGE
-  // ========================================
+  it('Guarda el servicio agregado en localStorage', async () => {
+    await mostrarCarrito()
+    fireEvent.click(buscarBotonAgregar('Plan Integral Mensual'))
 
-  it('Guarda el servicio agregado en localStorage', () => {
-
-    // ARRANGE
-    mostrarCarrito()
-
-    // ACT
-    fireEvent.click(
-      buscarBotonAgregar('Plan Integral Mensual')
-    )
-
-    // Recuperamos lo que guardó el componente
-    const guardado = JSON.parse(
-      localStorage.getItem('nutrividaCarrito')
-    )
-
-    // ASSERT
-    expect(guardado).toEqual([
-      {
-        id: 1,
-        cantidad: 1
-      }
-    ])
+    const guardado = JSON.parse(localStorage.getItem('nutrividaCarritoV2'))
+    expect(guardado).toEqual([{ id: 3, cantidad: 1 }])
   })
 
 })

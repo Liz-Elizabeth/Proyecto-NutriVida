@@ -34,8 +34,8 @@ function crearDatosValidos() {
     comunaRegistro: 'Santiago',
     objetivoRegistro: 'perdida-grasa',
     direccionRegistro: 'Calle de prueba 123',
-    passwordRegistro: '123456',
-    confirmarPassword: '123456'
+    passwordRegistro: '12345678',
+    confirmarPassword: '12345678'
   }
 }
 
@@ -206,8 +206,8 @@ describe('Validaciones del registro NutriVida', () => {
 
     // ARRANGE
     const datos = crearDatosValidos()
-    datos.passwordRegistro = '123'
-    datos.confirmarPassword = '123'
+    datos.passwordRegistro = '1234567'
+    datos.confirmarPassword = '1234567'
 
     // ACT
     const resultado = validarRegistro(datos)
@@ -221,7 +221,7 @@ describe('Validaciones del registro NutriVida', () => {
 
     // ARRANGE
     const datos = crearDatosValidos()
-    datos.confirmarPassword = '654321'
+    datos.confirmarPassword = '87654321'
 
     // ACT
     const resultado = validarRegistro(datos)

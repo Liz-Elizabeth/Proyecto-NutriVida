@@ -100,6 +100,21 @@ function abrirRuta(ruta) {
   )
 }
 
+// Crea una sesión JWT vigente en localStorage para pruebas de RutaProtegida.
+function guardarSesionPrueba(rol) {
+  const payload = btoa(JSON.stringify({
+    sub: 'test@duoc.cl',
+    rol: rol,
+    exp: Math.floor(Date.now() / 1000) + 3600
+  }))
+  localStorage.setItem('nutrividaAuth', JSON.stringify({
+    token: `header.${payload}.firma`,
+    nombre: 'Usuario Prueba',
+    correo: 'test@duoc.cl',
+    rol: rol
+  }))
+}
+
 // ==========================================
 // PREPARAR CADA PRUEBA
 // ==========================================
@@ -135,8 +150,7 @@ describe('Navegación de NutriVida', () => {
     ['/servicio', 'Página Detalle de Servicio'],
     ['/login', 'Página Login'],
     ['/registro', 'Página Registro'],
-    ['/carrito', 'Página Carrito'],
-    ['/perfil', 'Página Mi Perfil']
+    ['/carrito', 'Página Carrito']
   ])(
     'Muestra la página correcta en la ruta %s',
     (ruta, tituloEsperado) => {
@@ -153,6 +167,12 @@ describe('Navegación de NutriVida', () => {
 
     }
   )
+
+  it('Permite entrar a /perfil con sesión USER', () => {
+    guardarSesionPrueba('USER')
+    abrirRuta('/perfil')
+    expect(screen.getByRole('heading', { name: 'Página Mi Perfil' })).toBeTruthy()
+  })
 
   // ========================================
   // PRUEBA 64
@@ -181,7 +201,7 @@ describe('Navegación de NutriVida', () => {
   it('Protege el administrador cuando no hay sesión', () => {
 
     // ARRANGE
-    localStorage.removeItem('nutrividaSesion')
+    localStorage.removeItem('nutrividaAuth')
 
     // ACT
     abrirRuta('/administrador')
@@ -200,13 +220,10 @@ describe('Navegación de NutriVida', () => {
   // ADMINISTRADOR CON SESIÓN ACTIVA
   // ========================================
 
-  it('Permite entrar al administrador con sesión activa', () => {
+  it('Permite entrar al administrador con sesión ADMIN', () => {
 
     // ARRANGE
-    localStorage.setItem(
-      'nutrividaSesion',
-      'activa'
-    )
+    guardarSesionPrueba('ADMIN')
 
     // ACT
     abrirRuta('/administrador')

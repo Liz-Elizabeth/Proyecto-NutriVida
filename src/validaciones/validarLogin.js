@@ -74,13 +74,13 @@ export function validarLogin(correo, password) {
   }
 
   // ==================================================
-  // 6. VALIDAR MÁXIMO 10 CARACTERES
+  // 6. VALIDAR MÁXIMO 72 CARACTERES (límite BCrypt)
   // ==================================================
 
-  if (password.length > 10) {
+  if (password.length > 72) {
     return {
       campo: 'passwordLogin',
-      mensaje: 'LA CONTRASEÑA NO PUEDE SUPERAR LOS 10 CARACTERES'
+      mensaje: 'LA CONTRASEÑA NO PUEDE SUPERAR LOS 72 CARACTERES'
     }
   }
 

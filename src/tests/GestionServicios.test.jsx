@@ -29,376 +29,190 @@ import {
   within
 } from '@testing-library/react'
 
-// Componente que vamos a probar
 import GestionServicios from '../components/organismos/GestionServicios.jsx'
 
-// ==========================================
-// FUNCIÓN AUXILIAR: CREAR UN SERVICIO
-// ==========================================
+// Simulamos las llamadas Axios para probar el CRUD sin backend activo.
+let serviciosDB = []
+let siguienteId = 1
 
-function crearServicio(nombre, precio) {
+vi.mock('../services/servicioService.js', () => ({
+  listarServicios: vi.fn(async () => [...serviciosDB]),
+  buscarServicioPorId: vi.fn(async (id) => serviciosDB.find((s) => s.id === id)),
+  crearServicio: vi.fn(async (datos) => {
+    const nuevo = { ...datos, id: siguienteId++ }
+    serviciosDB.push(nuevo)
+    return nuevo
+  }),
+  actualizarServicio: vi.fn(async (id, datos) => {
+    serviciosDB = serviciosDB.map((s) => (s.id === id ? { ...datos, id } : s))
+    return serviciosDB.find((s) => s.id === id)
+  }),
+  eliminarServicio: vi.fn(async (id) => {
+    serviciosDB = serviciosDB.filter((s) => s.id !== id)
+  })
+}))
 
-  // Escribimos el nombre
-  fireEvent.change(
-    screen.getByLabelText('Nombre del servicio'),
-    {
-      target: { value: nombre }
-    }
-  )
-
-  // Escribimos el precio
-  fireEvent.change(
-    screen.getByLabelText('Precio del servicio'),
-    {
-      target: { value: String(precio) }
-    }
-  )
-
-  // Presionamos Agregar servicio
-  fireEvent.click(
-    screen.getByRole('button', {
-      name: 'Agregar servicio'
-    })
-  )
+function crearServicio(nombre, precio, descripcion = 'Descripción de prueba') {
+  fireEvent.change(screen.getByLabelText('Nombre del servicio'), {
+    target: { value: nombre }
+  })
+  fireEvent.change(screen.getByLabelText('Precio del servicio'), {
+    target: { value: String(precio) }
+  })
+  fireEvent.change(screen.getByLabelText('Descripción del servicio'), {
+    target: { value: descripcion }
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Agregar servicio' }))
 }
 
-// ==========================================
-// PREPARACIÓN DE CADA PRUEBA
-// ==========================================
-
 beforeEach(() => {
-
-  // Evitamos que aparezcan alertas durante el test
+  serviciosDB = []
+  siguienteId = 1
   vi.spyOn(window, 'alert').mockImplementation(() => {})
-
+  vi.spyOn(window, 'confirm').mockImplementation(() => true)
 })
 
 afterEach(() => {
-
-  // Quitamos los componentes después de cada test
   cleanup()
-
-  // Restauramos las funciones originales
   vi.restoreAllMocks()
-
 })
-
-// ==========================================
-// GRUPO DE PRUEBAS DEL ADMINISTRADOR
-// ==========================================
 
 describe('CRUD de servicios NutriVida', () => {
 
-  // ========================================
-  // PRUEBA 45: LISTA VACÍA
-  // ========================================
-
-  it('Muestra mensaje cuando no hay servicios', () => {
-
-    // ARRANGE
+  it('Muestra mensaje cuando no hay servicios', async () => {
     render(<GestionServicios />)
-
-    // ACT
-    const mensaje = screen.getByText(
-      'Todavía no hay servicios agregados.'
-    )
-
-    // ASSERT
+    const mensaje = await screen.findByText('Todavía no hay servicios agregados.')
     expect(mensaje).toBeTruthy()
   })
 
-  // ========================================
-  // PRUEBA 46: NOMBRE VACÍO
-  // ========================================
-
-  it('Rechaza un servicio sin nombre', () => {
-
-    // ARRANGE
+  it('Rechaza un servicio sin nombre', async () => {
     render(<GestionServicios />)
+    await screen.findByText('Todavía no hay servicios agregados.')
 
-    // ACT
     crearServicio('', 20000)
 
-    // ASSERT
     expect(window.alert).toHaveBeenCalledWith(
       'DEBES INGRESAR UN NOMBRE Y UN PRECIO VÁLIDO'
     )
-
-    expect(
-      screen.getByText('Todavía no hay servicios agregados.')
-    ).toBeTruthy()
+    expect(screen.getByText('Todavía no hay servicios agregados.')).toBeTruthy()
   })
 
-  // ========================================
-  // PRUEBA 47: PRECIO INVÁLIDO
-  // ========================================
-
-  it('Rechaza servicios con precio igual a cero', () => {
-
-    // ARRANGE
+  it('Rechaza servicios con precio igual a cero', async () => {
     render(<GestionServicios />)
+    await screen.findByText('Todavía no hay servicios agregados.')
 
-    fireEvent.change(
-      screen.getByLabelText('Nombre del servicio'),
-      {
-        target: { value: 'Consulta de prueba' }
-      }
-    )
+    fireEvent.change(screen.getByLabelText('Nombre del servicio'), {
+      target: { value: 'Consulta de prueba' }
+    })
+    fireEvent.change(screen.getByLabelText('Precio del servicio'), {
+      target: { value: '0' }
+    })
 
-    fireEvent.change(
-      screen.getByLabelText('Precio del servicio'),
-      {
-        target: { value: '0' }
-      }
-    )
-
-    // ACT
-    // Enviamos el formulario directamente
-    // para comprobar la validación JavaScript.
     const formulario = screen.getByRole('button', {
       name: 'Agregar servicio'
     }).closest('form')
-
     fireEvent.submit(formulario)
 
-    // ASSERT
     expect(window.alert).toHaveBeenCalledWith(
       'DEBES INGRESAR UN NOMBRE Y UN PRECIO VÁLIDO'
     )
-
-    expect(
-      screen.getByText('Todavía no hay servicios agregados.')
-    ).toBeTruthy()
+    expect(screen.getByText('Todavía no hay servicios agregados.')).toBeTruthy()
   })
 
-  // ========================================
-  // PRUEBA 48: CREAR SERVICIO
-  // ========================================
-
-  it('Agrega correctamente un servicio nuevo', () => {
-
-    // ARRANGE
+  it('Agrega correctamente un servicio nuevo', async () => {
     render(<GestionServicios />)
+    await screen.findByText('Todavía no hay servicios agregados.')
 
-    // ACT
     crearServicio('Consulta inicial', 20000)
 
-    // ASSERT
-    expect(
-      screen.getByText('Consulta inicial - $20000')
-    ).toBeTruthy()
+    expect(await screen.findByText('Consulta inicial - $20000')).toBeTruthy()
 
-    // Comprobamos que muestra la imagen
-    const imagen = screen.getByRole('img', {
-      name: 'Imagen de Consulta inicial'
+    const imagen = screen.getByRole('img', { name: 'Imagen de Consulta inicial' })
+    expect(imagen.getAttribute('src')).toBe('/imagen-servicio.png')
+    expect(screen.getByLabelText('Nombre del servicio').value).toBe('')
+    expect(screen.getByLabelText('Precio del servicio').value).toBe('')
+  })
+
+  it('Permite editar nombre y precio del servicio', async () => {
+    render(<GestionServicios />)
+    await screen.findByText('Todavía no hay servicios agregados.')
+
+    crearServicio('Consulta inicial', 20000)
+    await screen.findByText('Consulta inicial - $20000')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    await screen.findByLabelText('Nuevo nombre')
+
+    fireEvent.change(screen.getByLabelText('Nuevo nombre'), {
+      target: { value: 'Consulta personalizada' }
     })
+    fireEvent.change(screen.getByLabelText('Nuevo precio'), {
+      target: { value: '25000' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
-    expect(
-      imagen.getAttribute('src')
-    ).toBe('/imagen-servicio.png')
-
-    // Comprobamos que los campos quedaron vacíos
-    expect(
-      screen.getByLabelText('Nombre del servicio').value
-    ).toBe('')
-
-    expect(
-      screen.getByLabelText('Precio del servicio').value
-    ).toBe('')
+    expect(await screen.findByText('Consulta personalizada - $25000')).toBeTruthy()
+    expect(screen.queryByText('Consulta inicial - $20000')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Guardar cambios' })).toBeNull()
   })
 
-  // ========================================
-  // PRUEBA 49: EDITAR SERVICIO
-  // ========================================
-
-  it('Permite editar nombre y precio del servicio', () => {
-
-    // ARRANGE
+  it('Cancela la edición sin guardar modificaciones', async () => {
     render(<GestionServicios />)
+    await screen.findByText('Todavía no hay servicios agregados.')
 
     crearServicio('Consulta inicial', 20000)
+    await screen.findByText('Consulta inicial - $20000')
 
-    // ACT
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Editar'
-      })
-    )
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    await screen.findByLabelText('Nuevo nombre')
 
-    fireEvent.change(
-      screen.getByLabelText('Nuevo nombre'),
-      {
-        target: { value: 'Consulta personalizada' }
-      }
-    )
+    fireEvent.change(screen.getByLabelText('Nuevo nombre'), {
+      target: { value: 'Nombre cambiado' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
 
-    fireEvent.change(
-      screen.getByLabelText('Nuevo precio'),
-      {
-        target: { value: '25000' }
-      }
-    )
-
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Guardar cambios'
-      })
-    )
-
-    // ASSERT
-    expect(
-      screen.getByText('Consulta personalizada - $25000')
-    ).toBeTruthy()
-
-    expect(
-      screen.queryByText('Consulta inicial - $20000')
-    ).toBeNull()
-
-    // Ya no debe aparecer el formulario de edición
-    expect(
-      screen.queryByRole('button', {
-        name: 'Guardar cambios'
-      })
-    ).toBeNull()
+    expect(screen.getByText('Consulta inicial - $20000')).toBeTruthy()
+    expect(screen.queryByText('Nombre cambiado - $20000')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Guardar cambios' })).toBeNull()
   })
 
-  // ========================================
-  // PRUEBA 50: CANCELAR EDICIÓN
-  // ========================================
-
-  it('Cancela la edición sin guardar modificaciones', () => {
-
-    // ARRANGE
+  it('Elimina un servicio de la lista', async () => {
     render(<GestionServicios />)
+    await screen.findByText('Todavía no hay servicios agregados.')
 
     crearServicio('Consulta inicial', 20000)
+    await screen.findByText('Consulta inicial - $20000')
 
-    // ACT
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Editar'
-      })
-    )
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
 
-    fireEvent.change(
-      screen.getByLabelText('Nuevo nombre'),
-      {
-        target: { value: 'Nombre cambiado' }
-      }
-    )
-
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Cancelar'
-      })
-    )
-
-    // ASSERT
-    expect(
-      screen.getByText('Consulta inicial - $20000')
-    ).toBeTruthy()
-
-    expect(
-      screen.queryByText('Nombre cambiado - $20000')
-    ).toBeNull()
-
-    expect(
-      screen.queryByRole('button', {
-        name: 'Guardar cambios'
-      })
-    ).toBeNull()
+    expect(await screen.findByText('Todavía no hay servicios agregados.')).toBeTruthy()
+    expect(screen.queryByText('Consulta inicial - $20000')).toBeNull()
   })
 
-  // ========================================
-  // PRUEBA 51: ELIMINAR SERVICIO
-  // ========================================
-
-  it('Elimina un servicio de la lista', () => {
-
-    // ARRANGE
+  it('Edita un servicio sin modificar otro', async () => {
     render(<GestionServicios />)
+    await screen.findByText('Todavía no hay servicios agregados.')
 
     crearServicio('Consulta inicial', 20000)
-
-    // ACT
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Eliminar'
-      })
-    )
-
-    // ASSERT
-    expect(
-      screen.getByText('Todavía no hay servicios agregados.')
-    ).toBeTruthy()
-
-    expect(
-      screen.queryByText('Consulta inicial - $20000')
-    ).toBeNull()
-  })
-
-  // ========================================
-  // PRUEBA 52: EDITAR SOLO UN SERVICIO
-  // ========================================
-
-  it('Edita un servicio sin modificar otro', () => {
-
-    // ARRANGE
-    render(<GestionServicios />)
-
-    // Evitamos que Date.now() genere el mismo ID
-    // para dos servicios creados muy rápidamente.
-    vi.spyOn(Date, 'now')
-      .mockReturnValueOnce(1001)
-      .mockReturnValueOnce(1002)
-
-    crearServicio('Consulta inicial', 20000)
+    await screen.findByText('Consulta inicial - $20000')
 
     crearServicio('Plan deportivo', 32000)
+    await screen.findByText('Plan deportivo - $32000')
 
-    // ACT
-    // Buscamos la fila de la Consulta inicial
-    const textoConsulta = screen.getByText(
-      'Consulta inicial - $20000'
-    )
+    const filaConsulta = screen.getByText('Consulta inicial - $20000').closest('li')
+    fireEvent.click(within(filaConsulta).getByRole('button', { name: 'Editar' }))
+    await screen.findByLabelText('Nuevo nombre')
 
-    const filaConsulta = textoConsulta.closest('li')
+    fireEvent.change(screen.getByLabelText('Nuevo nombre'), {
+      target: { value: 'Consulta mejorada' }
+    })
+    fireEvent.change(screen.getByLabelText('Nuevo precio'), {
+      target: { value: '24000' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
-    fireEvent.click(
-      within(filaConsulta).getByRole('button', {
-        name: 'Editar'
-      })
-    )
-
-    fireEvent.change(
-      screen.getByLabelText('Nuevo nombre'),
-      {
-        target: { value: 'Consulta mejorada' }
-      }
-    )
-
-    fireEvent.change(
-      screen.getByLabelText('Nuevo precio'),
-      {
-        target: { value: '24000' }
-      }
-    )
-
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Guardar cambios'
-      })
-    )
-
-    // ASSERT
-    expect(
-      screen.getByText('Consulta mejorada - $24000')
-    ).toBeTruthy()
-
-    // El segundo servicio conserva sus datos
-    expect(
-      screen.getByText('Plan deportivo - $32000')
-    ).toBeTruthy()
+    expect(await screen.findByText('Consulta mejorada - $24000')).toBeTruthy()
+    expect(screen.getByText('Plan deportivo - $32000')).toBeTruthy()
   })
 
 })

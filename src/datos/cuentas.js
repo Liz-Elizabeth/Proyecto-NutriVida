@@ -23,6 +23,9 @@ import {
   iniciarSesion
 } from '../services/authService.js'
 
+// Regiones para guardar la dirección completa en el Cliente.
+import { regiones } from './regionesComunas.js'
+
 // NUEVO: clave para guardar la sesion JWT.
 const CLAVE_SESION = 'nutrividaAuth'
 
@@ -114,6 +117,16 @@ export async function registrarCuenta(datos) {
 
   try {
 
+    const nombreRegion = datos.regionRegistro !== ''
+      ? regiones[Number(datos.regionRegistro)]
+      : ''
+
+    const direccionCompleta = [
+      datos.direccionRegistro?.trim(),
+      datos.comunaRegistro?.trim(),
+      nombreRegion
+    ].filter(Boolean).join(', ')
+
     // Adaptamos los campos del formulario
     // a los campos que recibe RegistroRequest.
     await registrarUsuario({
@@ -124,7 +137,15 @@ export async function registrarCuenta(datos) {
         .trim()
         .toLowerCase(),
 
-      password: datos.passwordRegistro
+      password: datos.passwordRegistro,
+
+      run: datos.runRegistro?.trim().toUpperCase(),
+
+      apellidos: datos.apellidoRegistro?.trim(),
+
+      fechaNacimiento: datos.fechaNacimiento || null,
+
+      direccion: direccionCompleta || null
 
     })
 
@@ -135,12 +156,12 @@ export async function registrarCuenta(datos) {
 
   } catch (error) {
 
-    // El backend devuelve 409 si el correo existe.
+    // El backend devuelve 409 si el correo o RUN ya existe.
     if (error.response?.status === 409) {
 
       return {
         correcto: false,
-        mensaje: 'YA EXISTE UNA CUENTA CON ESTE CORREO'
+        mensaje: 'YA EXISTE UNA CUENTA CON ESTE CORREO O RUN'
       }
     }
 

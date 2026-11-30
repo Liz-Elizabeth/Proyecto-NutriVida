@@ -219,19 +219,19 @@ export function validarRegistro(datos) {
     }
   }
 
-  // CONTRASEÑA MÍNIMO 4
-  if (datos.passwordRegistro.length < 4) {
+  // CONTRASEÑA MÍNIMO 8 (coincide con UsuarioService.java)
+  if (datos.passwordRegistro.length < 8) {
     return {
       campo: 'passwordRegistro',
-      mensaje: 'LA CONTRASEÑA DEBE TENER AL MENOS 4 CARACTERES'
+      mensaje: 'LA CONTRASEÑA DEBE TENER AL MENOS 8 CARACTERES'
     }
   }
 
-  // CONTRASEÑA MÁXIMO 10
-  if (datos.passwordRegistro.length > 10) {
+  // CONTRASEÑA MÁXIMO 72 (límite de BCrypt en backend)
+  if (datos.passwordRegistro.length > 72) {
     return {
       campo: 'passwordRegistro',
-      mensaje: 'LA CONTRASEÑA NO PUEDE SUPERAR LOS 10 CARACTERES'
+      mensaje: 'LA CONTRASEÑA NO PUEDE SUPERAR LOS 72 CARACTERES'
     }
   }
 

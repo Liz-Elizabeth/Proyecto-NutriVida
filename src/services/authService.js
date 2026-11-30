@@ -43,7 +43,12 @@ export async function registrarUsuario(datos) {
 
     nombre: datos.nombre,
     correo: datos.correo,
-    password: datos.password
+    password: datos.password,
+    // Datos opcionales para crear el Cliente asociado y permitir compras.
+    run: datos.run,
+    apellidos: datos.apellidos,
+    fechaNacimiento: datos.fechaNacimiento,
+    direccion: datos.direccion
 
   })
 
