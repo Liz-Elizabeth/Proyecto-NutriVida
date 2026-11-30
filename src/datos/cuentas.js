@@ -1,270 +1,255 @@
-
 /*
   NUTRIVIDA - cuentas.js
 
-  Gestión simulada de cuentas de pacientes.
+  TERCERA EVALUACION
 
-  Permite:
-  - Registrar una cuenta
-  - Verificar correo y contraseña
-  - Mantener una sesión local
-  - Consultar y actualizar el perfil
+  ACTUALIZADO:
+  Reemplazamos la autenticacion simulada
+  por una autenticacion real mediante JWT.
 
-  IMPORTANTE:
-  Es una demostración académica.
-  No reemplaza una autenticación con servidor.
+  Las cuentas ahora se almacenan en MySQL.
+
+  Spring Boot valida las contrasenas
+  utilizando BCrypt.
+
+  React solamente administra la sesion
+  y los datos del usuario autenticado.
 */
 
-const CLAVE_CUENTAS = 'nutrividaCuentas'
-const CLAVE_CLIENTE = 'nutrividaClienteActivo'
+// NUEVO: importamos las funciones que se
+// comunican con nuestro backend.
+import {
+  registrarUsuario,
+  iniciarSesion
+} from '../services/authService.js'
+
+// NUEVO: clave para guardar la sesion JWT.
+const CLAVE_SESION = 'nutrividaAuth'
+
 
 // ==========================================
-// RECUPERAR CUENTAS GUARDADAS
+// NUEVO: GUARDAR SESION AUTENTICADA
 // ==========================================
 
-function leerCuentas() {
+function guardarSesion(datos) {
+
+  // Eliminamos las sesiones simuladas anteriores.
+  localStorage.removeItem('nutrividaSesion')
+  localStorage.removeItem('nutrividaClienteActivo')
+
+  // Guardamos los datos entregados por Spring Boot.
+  localStorage.setItem(
+    CLAVE_SESION,
+    JSON.stringify(datos)
+  )
+}
+
+
+// ==========================================
+// NUEVO: OBTENER USUARIO AUTENTICADO
+// ==========================================
+
+export function obtenerUsuarioActual() {
 
   try {
-    const guardado = localStorage.getItem(CLAVE_CUENTAS)
 
-    if (guardado) {
-      const cuentas = JSON.parse(guardado)
+    const guardado = localStorage.getItem(CLAVE_SESION)
 
-      if (Array.isArray(cuentas)) {
-        return cuentas
-      }
+    if (!guardado) {
+      return null
     }
 
+    const usuario = JSON.parse(guardado)
+
+    if (!usuario?.token) {
+      return null
+    }
+
+    // Revisamos la fecha de expiracion del JWT.
+    const contenido = usuario.token.split('.')[1]
+
+    const base64 = contenido
+      .replace(/-/g, '+')
+      .replace(/_/g, '/')
+
+    const payload = JSON.parse(atob(base64))
+
+    // Date.now entrega el tiempo en milisegundos.
+    // El JWT utiliza segundos.
+    if (!payload.exp || payload.exp * 1000 <= Date.now()) {
+
+      cerrarSesionCliente()
+
+      return null
+    }
+
+    return usuario
+
   } catch (error) {
-    console.error('Error al leer las cuentas:', error)
+
+    cerrarSesionCliente()
+
+    return null
   }
-
-  return []
 }
 
+
 // ==========================================
-// CREAR UN IDENTIFICADOR ALEATORIO
-// PARA PROTEGER LA CONTRASEÑA
+// NUEVO: OBTENER TOKEN JWT
 // ==========================================
 
-function generarSal() {
+export function obtenerToken() {
 
-  const numeros = new Uint8Array(16)
+  const usuario = obtenerUsuarioActual()
 
-  crypto.getRandomValues(numeros)
-
-  return Array.from(numeros)
-    .map(numero => numero.toString(16).padStart(2, '0'))
-    .join('')
+  return usuario?.token ?? null
 }
 
-// ==========================================
-// CREAR UNA HUELLA DE LA CONTRASEÑA
-// ==========================================
-
-async function crearHuella(password, sal) {
-
-  const texto = new TextEncoder().encode(
-    sal + ':' + password
-  )
-
-  const resultado = await crypto.subtle.digest(
-    'SHA-256',
-    texto
-  )
-
-  return Array.from(new Uint8Array(resultado))
-    .map(numero => numero.toString(16).padStart(2, '0'))
-    .join('')
-}
 
 // ==========================================
-// REGISTRAR UNA CUENTA
+// ACTUALIZADO: REGISTRAR UNA CUENTA
 // ==========================================
 
 export async function registrarCuenta(datos) {
 
-  const cuentas = leerCuentas()
+  try {
 
-  const correo = datos.correoRegistro.trim().toLowerCase()
+    // Adaptamos los campos del formulario
+    // a los campos que recibe RegistroRequest.
+    await registrarUsuario({
 
-  // No permitimos dos cuentas con el mismo correo
-  const existe = cuentas.some(
-    cuenta => cuenta.correo === correo
-  )
+      nombre: datos.nombreRegistro.trim(),
 
-  if (existe) {
+      correo: datos.correoRegistro
+        .trim()
+        .toLowerCase(),
+
+      password: datos.passwordRegistro
+
+    })
+
+    return {
+      correcto: true,
+      mensaje: 'REGISTRO VALIDADO CORRECTAMENTE'
+    }
+
+  } catch (error) {
+
+    // El backend devuelve 409 si el correo existe.
+    if (error.response?.status === 409) {
+
+      return {
+        correcto: false,
+        mensaje: 'YA EXISTE UNA CUENTA CON ESTE CORREO'
+      }
+    }
+
     return {
       correcto: false,
-      mensaje: 'YA EXISTE UNA CUENTA CON ESTE CORREO'
+      mensaje: 'NO FUE POSIBLE REGISTRAR LA CUENTA'
     }
-  }
-
-  // Preparamos la contraseña sin almacenarla
-  // directamente como texto.
-  const sal = generarSal()
-
-  const huella = await crearHuella(
-    datos.passwordRegistro,
-    sal
-  )
-
-  // Conservamos solo los datos necesarios
-  // para el perfil de demostración.
-  const nuevaCuenta = {
-    correo: correo,
-    nombre: datos.nombreRegistro.trim(),
-    apellidos: datos.apellidoRegistro.trim(),
-    objetivo: datos.objetivoRegistro,
-    sal: sal,
-    huella: huella
-  }
-
-  // Guardamos la cuenta junto a las anteriores
-  localStorage.setItem(
-    CLAVE_CUENTAS,
-    JSON.stringify([...cuentas, nuevaCuenta])
-  )
-
-  return {
-    correcto: true,
-    mensaje: 'REGISTRO VALIDADO CORRECTAMENTE'
   }
 }
 
+
 // ==========================================
-// INICIAR SESIÓN COMO PACIENTE
+// NUEVO: INICIAR SESION CON CUALQUIER ROL
 // ==========================================
+
+export async function iniciarSesionUsuario(correo, password) {
+
+  // Spring Boot comprueba las credenciales.
+  const usuario = await iniciarSesion(
+    correo.trim().toLowerCase(),
+    password
+  )
+
+  // Guardamos el token y los datos del usuario.
+  guardarSesion(usuario)
+
+  // Retornamos el usuario incluyendo su rol.
+  return usuario
+}
+
+
+// ==========================================
+// ACTUALIZADO: INICIAR SESION COMO PACIENTE
+// ==========================================
+
+// Conservamos esta funcion para mantener
+// compatibilidad con los componentes anteriores.
 
 export async function iniciarSesionCliente(correo, password) {
 
-  const cuentas = leerCuentas()
-
-  const correoNormalizado = correo.trim().toLowerCase()
-
-  const cuenta = cuentas.find(
-    usuario => usuario.correo === correoNormalizado
+  const usuario = await iniciarSesionUsuario(
+    correo,
+    password
   )
 
-  if (!cuenta) {
+  if (usuario.rol !== 'USER') {
+
+    cerrarSesionCliente()
+
     return false
   }
-
-  const huellaIngresada = await crearHuella(
-    password,
-    cuenta.sal
-  )
-
-  if (huellaIngresada !== cuenta.huella) {
-    return false
-  }
-
-  // Guardamos qué paciente inició sesión
-  localStorage.setItem(
-    CLAVE_CLIENTE,
-    cuenta.correo
-  )
 
   return true
 }
 
+
 // ==========================================
-// OBTENER EL PACIENTE QUE INICIÓ SESIÓN
+// ACTUALIZADO: OBTENER PACIENTE ACTUAL
 // ==========================================
 
 export function obtenerClienteActual() {
 
-  const correo = localStorage.getItem(CLAVE_CLIENTE)
+  const usuario = obtenerUsuarioActual()
 
-  if (!correo) {
+  if (!usuario || usuario.rol !== 'USER') {
     return null
   }
 
-  const cuenta = leerCuentas().find(
-    usuario => usuario.correo === correo
-  )
-
-  if (!cuenta) {
-    return null
-  }
-
-  // Devolvemos solamente datos del perfil
   return {
-    nombre: cuenta.nombre,
-    apellidos: cuenta.apellidos,
-    correo: cuenta.correo,
-    objetivo: cuenta.objetivo
+    nombre: usuario.nombre,
+    correo: usuario.correo,
+
+    // Campos pendientes de incorporar al backend.
+    apellidos: '',
+    objetivo: ''
   }
 }
 
+
 // ==========================================
-// ACTUALIZAR EL PERFIL DEL PACIENTE
+// ACTUALIZADO: ACTUALIZAR PERFIL
 // ==========================================
 
 export function actualizarClienteActual(datos) {
 
-  const correoActual = localStorage.getItem(CLAVE_CLIENTE)
+  // PENDIENTE:
+  // Todavia no existe un endpoint para
+  // actualizar el perfil del usuario.
 
-  if (!correoActual) {
-    return {
-      correcto: false,
-      mensaje: 'DEBES INICIAR SESIÓN'
-    }
-  }
-
-  const cuentas = leerCuentas()
-  const correoNuevo = datos.correo.trim().toLowerCase()
-
-  // Comprobamos que el correo nuevo
-  // no pertenezca a otra cuenta.
-  const correoOcupado = cuentas.some(
-    cuenta =>
-      cuenta.correo === correoNuevo &&
-      cuenta.correo !== correoActual
-  )
-
-  if (correoOcupado) {
-    return {
-      correcto: false,
-      mensaje: 'ESTE CORREO YA ESTÁ REGISTRADO'
-    }
-  }
-
-  const cuentasActualizadas = cuentas.map(cuenta => {
-
-    if (cuenta.correo === correoActual) {
-      return {
-        ...cuenta,
-        nombre: datos.nombre,
-        apellidos: datos.apellidos,
-        correo: correoNuevo,
-        objetivo: datos.objetivo
-      }
-    }
-
-    return cuenta
-  })
-
-  localStorage.setItem(
-    CLAVE_CUENTAS,
-    JSON.stringify(cuentasActualizadas)
-  )
-
-  localStorage.setItem(
-    CLAVE_CLIENTE,
-    correoNuevo
-  )
+  // Evitamos simular que los cambios
+  // se guardaron correctamente en MySQL.
 
   return {
-    correcto: true,
-    mensaje: 'PERFIL ACTUALIZADO CORRECTAMENTE'
+    correcto: false,
+    mensaje: 'LA ACTUALIZACION DEL PERFIL AUN NO ESTA DISPONIBLE'
   }
 }
 
+
 // ==========================================
-// CERRAR SESIÓN DEL PACIENTE
+// ACTUALIZADO: CERRAR SESION
 // ==========================================
 
 export function cerrarSesionCliente() {
-  localStorage.removeItem(CLAVE_CLIENTE)
+
+  // Eliminamos la sesion JWT.
+  localStorage.removeItem(CLAVE_SESION)
+
+  // Eliminamos las sesiones simuladas antiguas.
+  localStorage.removeItem('nutrividaSesion')
+  localStorage.removeItem('nutrividaClienteActivo')
 }

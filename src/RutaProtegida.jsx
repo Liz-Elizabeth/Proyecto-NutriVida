@@ -1,26 +1,71 @@
-
 /*
-  RutaProtegida.jsx
+  NUTRIVIDA - RutaProtegida.jsx
 
-  Comprueba si existe una sesión de administrador.
-  Si no existe, envía al usuario al Login.
+  TERCERA EVALUACIÓN
+
+  CONSERVADO:
+  - Protección de páginas privadas.
+  - Redirección al inicio de sesión.
+
+  ACTUALIZADO:
+  - Eliminamos la sesión simulada.
+  - Comprobamos la sesión JWT.
+  - Comprobamos el rol del usuario.
 */
 
-// Importamos Navigate para redirigir a otra página
+// CONSERVADO: permite redirigir a otra página.
 import { Navigate } from 'react-router-dom'
 
-// Recibimos la página que queremos proteger
-function RutaProtegida({ children }) {
+// NUEVO: recuperamos el usuario autenticado.
+import { obtenerUsuarioActual } from './datos/cuentas.js'
 
-  // Consultamos la sesión guardada en el navegador
-  const sesion = localStorage.getItem('nutrividaSesion')
 
-  // Si no hay una sesión activa, volvemos al Login
-  if (sesion !== 'activa') {
+// ACTUALIZADO:
+// children representa la página que queremos proteger.
+// rolPermitido indica qué rol puede ingresar.
+//
+// Por defecto, protegemos la página para ADMIN.
+
+function RutaProtegida({
+  children,
+  rolPermitido = 'ADMIN'
+}) {
+
+  // NUEVO: obtenemos el usuario de la sesión JWT.
+  const usuario = obtenerUsuarioActual()
+
+
+  // ==========================================
+  // 1. COMPROBAR SESIÓN
+  // ==========================================
+
+  // Si no existe una sesión o el token venció,
+  // enviamos al usuario al Login.
+
+  if (!usuario) {
     return <Navigate to="/login" replace />
   }
 
-  // Si la sesión está activa, mostramos la página
+
+  // ==========================================
+  // 2. NUEVO: COMPROBAR ROL
+  // ==========================================
+
+  // Si el usuario no tiene el rol permitido,
+  // impedimos que ingrese a la página.
+
+  if (usuario.rol !== rolPermitido) {
+    return <Navigate to="/" replace />
+  }
+
+
+  // ==========================================
+  // 3. CONSERVADO: MOSTRAR PÁGINA
+  // ==========================================
+
+  // Si tiene una sesión y el rol correspondiente,
+  // mostramos la página solicitada.
+
   return children
 }
 

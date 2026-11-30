@@ -1,19 +1,47 @@
-
 /*
   ORGANISMO: CatalogoServicios.jsx
 
-  Contiene los seis servicios originales de NutriVida.
+  PROYECTO: NutriVida
+  ARQUITECTURA: Atomic Design
 
-  Utilizamos un arreglo de objetos para guardar
-  los datos y .map() para mostrar las tarjetas.
+  FUNCION ORIGINAL:
+  Mostrar las tarjetas de los servicios de NutriVida.
 
-  Reutilizamos la molécula TarjetaServicio.jsx.
+  ACTUALIZACION - TERCERA EVALUACION:
+  Conectamos el catalogo con Spring Boot mediante Axios.
+
+  ANTES:
+  Los nombres, precios y descripciones estaban
+  escritos directamente en un arreglo de JavaScript.
+
+  AHORA:
+  Los datos principales se obtienen desde MySQL
+  mediante nuestra API REST.
+
+  CONSERVAMOS:
+  - Las imagenes originales.
+  - Los profesionales.
+  - Las especialidades.
+  - Los estilos CSS.
+  - La molecula TarjetaServicio.
+  - La estructura Atomic Design.
 */
 
-// Importamos la tarjeta reutilizable
+// NUEVO: importamos los Hooks de React.
+//
+// useState permite almacenar los datos recibidos.
+// useEffect permite ejecutar la consulta al backend
+// cuando se carga el componente.
+import { useState, useEffect } from 'react'
+
+// NUEVO: importamos la funcion que consulta
+// los servicios del backend mediante Axios.
+import { listarServicios } from '../../services/servicioService.js'
+
+// CONSERVADO: importamos la tarjeta reutilizable.
 import TarjetaServicio from '../moleculas/TarjetaServicio.jsx'
 
-// Imágenes originales de los servicios
+// CONSERVADO: imagenes originales de los servicios.
 import imagenIntegral from '../../assets/img/plan-integral-mensual.jpg'
 import imagenConsulta from '../../assets/img/consulta-nutricional.jpg'
 import imagenPeso from '../../assets/img/habitos-saludables.png'
@@ -21,20 +49,34 @@ import imagenDeportiva from '../../assets/img/plan-nutricion-deportiva.png'
 import imagenVegetariano from '../../assets/img/plan-vegetariano-vegano.png'
 import imagenSeguimiento from '../../assets/img/pack-seguimiento.png'
 
-// Fotografías originales de los profesionales
+// CONSERVADO: fotografias originales de los profesionales.
 import imagenCamila from '../../assets/img/nutricionista-camila-soto.png'
 import imagenFelipe from '../../assets/img/nutricionista-felipe-herrera.png'
 import imagenDaniela from '../../assets/img/nutricionista-daniela-rojas.png'
 import imagenValentina from '../../assets/img/nutricionista-valentina-munoz.png'
 
-// Arreglo con los datos originales de los seis servicios
-const servicios = [
-  {
-    id: 'plan-integral',
+
+/*
+  ACTUALIZADO: informacion visual de los servicios.
+
+  Antes este arreglo contenia todos los datos.
+
+  Ahora solamente contiene la informacion visual
+  que todavia no existe en nuestra base de datos.
+
+  Utilizamos los ID reales de MySQL para relacionar
+  cada servicio con sus imagenes y profesionales.
+
+  De esta manera, si el administrador cambia el
+  nombre o el precio, no perdemos las imagenes.
+*/
+
+const detallesVisuales = {
+
+  // ID 3: Plan Integral Mensual
+  3: {
     imagen: imagenIntegral,
-    nombre: 'Plan Integral Mensual',
     tipo: 'PLAN COMPLETO',
-    descripcion: 'Evaluación, planificación alimentaria y seguimiento durante un mes.',
     incluye: [
       'Evaluación inicial',
       'Plan personalizado',
@@ -54,15 +96,13 @@ const servicios = [
       }
     ],
     etiquetaPrecio: 'Valor del plan',
-    precio: '$35.000',
     enlace: '/servicio#plan-integral'
   },
-  {
-    id: 'consulta-inicial',
+
+  // ID 2: Consulta Nutricional Inicial
+  2: {
     imagen: imagenConsulta,
-    nombre: 'Consulta Nutricional Inicial',
     tipo: 'PRIMERA ATENCIÓN',
-    descripcion: 'Primera evaluación para conocer antecedentes, hábitos y objetivos.',
     incluye: [
       'Entrevista nutricional',
       'Revisión de hábitos',
@@ -82,15 +122,13 @@ const servicios = [
       }
     ],
     etiquetaPrecio: 'Valor de consulta',
-    precio: '$20.000',
     enlace: '/servicio#consulta-inicial'
   },
-  {
-    id: 'control-peso',
+
+  // ID 4: Plan Control de Peso
+  4: {
     imagen: imagenPeso,
-    nombre: 'Plan Control de Peso',
     tipo: 'CAMBIO DE HÁBITOS',
-    descripcion: 'Orientación y seguimiento para trabajar objetivos relacionados con el peso.',
     incluye: [
       'Evaluación',
       'Plan personalizado',
@@ -110,15 +148,13 @@ const servicios = [
       }
     ],
     etiquetaPrecio: 'Valor del plan',
-    precio: '$29.000',
     enlace: '/servicio#control-peso'
   },
-  {
-    id: 'nutricion-deportiva',
+
+  // ID 5: Plan Nutricion Deportiva
+  5: {
     imagen: imagenDeportiva,
-    nombre: 'Plan Nutrición Deportiva',
     tipo: 'ACTIVIDAD FÍSICA',
-    descripcion: 'Alimentación adaptada al entrenamiento, rendimiento y recuperación.',
     incluye: [
       'Evaluación deportiva',
       'Plan alimentario',
@@ -133,15 +169,13 @@ const servicios = [
       }
     ],
     etiquetaPrecio: 'Valor del plan',
-    precio: '$32.000',
     enlace: '/servicio#nutricion-deportiva'
   },
-  {
-    id: 'vegetariano-vegano',
+
+  // ID 6: Plan Vegetariano y Vegano
+  6: {
     imagen: imagenVegetariano,
-    nombre: 'Plan Vegetariano y Vegano',
     tipo: 'ALIMENTACIÓN PLANT-BASED',
-    descripcion: 'Orientación especializada para alimentación vegetariana y vegana.',
     incluye: [
       'Evaluación alimentaria',
       'Plan personalizado',
@@ -156,15 +190,13 @@ const servicios = [
       }
     ],
     etiquetaPrecio: 'Valor del plan',
-    precio: '$30.000',
     enlace: '/servicio#vegetariano-vegano'
   },
-  {
-    id: 'seguimiento',
+
+  // ID 7: Pack de Seguimiento
+  7: {
     imagen: imagenSeguimiento,
-    nombre: 'Pack de Seguimiento',
     tipo: 'CONTINUIDAD',
-    descripcion: 'Controles para pacientes que ya cuentan con una evaluación y planificación.',
     incluye: [
       'Control de progreso',
       'Revisión de objetivos',
@@ -184,39 +216,313 @@ const servicios = [
       }
     ],
     etiquetaPrecio: 'Valor del pack',
-    precio: '$24.000',
     enlace: '/servicio#seguimiento'
   }
-]
-
-// Organismo que reúne las tarjetas
-function CatalogoServicios() {
-  return (
-    <section className="seccion catalogo-servicios">
-      <div className="contenedor">
-        <div className="lista-servicios">
-
-          {/* Recorremos los seis servicios originales */}
-          {servicios.map((servicio) => (
-            <TarjetaServicio
-              key={servicio.id}
-              imagen={servicio.imagen}
-              nombre={servicio.nombre}
-              tipo={servicio.tipo}
-              descripcion={servicio.descripcion}
-              incluye={servicio.incluye}
-              tituloProfesionales={servicio.tituloProfesionales}
-              profesionales={servicio.profesionales}
-              etiquetaPrecio={servicio.etiquetaPrecio}
-              precio={servicio.precio}
-              enlace={servicio.enlace}
-            />
-          ))}
-
-        </div>
-      </div>
-    </section>
-  )
 }
 
+
+/*
+  NUEVO: orden original del catalogo.
+
+  Conservamos el orden visual que tenia nuestra
+  pagina antes de conectarla con MySQL.
+*/
+
+const ordenOriginal = [3, 2, 4, 5, 6, 7]
+
+
+/*
+  NUEVO: detalles visuales predeterminados.
+
+  Si el administrador registra un nuevo servicio,
+  este no tendra fotografias ni profesionales
+  definidos en el arreglo anterior.
+
+  Utilizamos valores predeterminados para evitar
+  errores al mostrar su tarjeta.
+
+  La navegacion al detalle de los nuevos servicios
+  se implementara al actualizar DetalleServicio.
+*/
+
+const detallesPredeterminados = {
+  imagen: imagenConsulta,
+  tipo: 'SERVICIO NUTRICIONAL',
+  incluye: [],
+  tituloProfesionales: 'Profesionales',
+  profesionales: [],
+  etiquetaPrecio: 'Valor del servicio',
+  enlace: '/servicios'
+}
+
+
+/*
+  NUEVO: funcion para convertir el precio numerico
+  recibido desde MySQL a pesos chilenos.
+
+  Ejemplo:
+  MySQL entrega: 35000
+  React muestra: $35.000
+*/
+
+
+
+// NUEVO: obtenemos la imagen registrada en MySQL.
+// Conservamos las imágenes originales cuando
+// no existe una dirección personalizada.
+
+function obtenerImagenServicio(servicio, detalles) {
+
+  const ruta = servicio.imagenUrl?.trim()
+
+  if (
+    ruta &&
+    ruta !== 'consulta-inicial.jpg' &&
+    ruta !== '/imagen-servicio.png'
+  ) {
+    return ruta
+  }
+
+  return detallesVisuales[servicio.id]
+    ? detalles.imagen
+    : '/imagen-servicio.png'
+}
+
+function formatearPrecio(precio) {
+
+  return new Intl.NumberFormat('es-CL', {
+    style: 'currency',
+    currency: 'CLP'
+  }).format(precio)
+
+}
+
+
+// ORGANISMO: componente principal del catalogo.
+function CatalogoServicios() {
+
+  /*
+    NUEVO: estados del componente.
+
+    Antes los servicios estaban escritos directamente
+    en un arreglo fijo.
+
+    Ahora utilizamos useState para guardar los
+    servicios que llegan desde nuestro backend.
+  */
+
+  const [servicios, setServicios] = useState([])
+
+  // Indica si estamos esperando la respuesta del backend.
+  const [cargando, setCargando] = useState(true)
+
+  // Guarda un mensaje si ocurre un error de conexion.
+  const [error, setError] = useState('')
+
+
+  /*
+    NUEVO: useEffect.
+
+    Ejecuta la consulta cuando se monta el componente.
+
+    El arreglo vacio [] indica que no depende
+    de cambios en otros estados.
+  */
+
+  useEffect(() => {
+
+    // Funcion asincrona para consultar el backend.
+    async function cargarServicios() {
+
+      try {
+
+        // Indicamos que comienza la carga.
+        setCargando(true)
+
+        // Limpiamos errores anteriores.
+        setError('')
+
+        /*
+          Solicitamos los servicios mediante Axios.
+
+          React -> servicioService.js -> api.js
+          -> Spring Boot -> MySQL
+        */
+
+        const datos = await listarServicios()
+
+        /*
+          Mostramos solamente los servicios activos.
+
+          Si el administrador desactiva un servicio,
+          este no aparecera en el catalogo publico.
+        */
+
+        const serviciosActivos = datos.filter(
+          servicio => servicio.activo === true
+        )
+
+        /*
+          Ordenamos los servicios para conservar
+          el diseno original de NutriVida.
+
+          Los servicios nuevos se muestran al final.
+        */
+
+        const serviciosOrdenados = serviciosActivos.sort(
+          (a, b) => {
+
+            const posicionA = ordenOriginal.indexOf(a.id)
+            const posicionB = ordenOriginal.indexOf(b.id)
+
+            const ordenA = posicionA === -1
+              ? Infinity
+              : posicionA
+
+            const ordenB = posicionB === -1
+              ? Infinity
+              : posicionB
+
+            return ordenA === ordenB
+              ? a.id - b.id
+              : ordenA - ordenB
+          }
+        )
+
+        /*
+          Guardamos los datos recibidos.
+
+          React actualizara automaticamente
+          las tarjetas del catalogo.
+        */
+
+        setServicios(serviciosOrdenados)
+
+      } catch (error) {
+
+        // Capturamos posibles errores de conexion.
+        console.error(
+          'Error al cargar los servicios:',
+          error
+        )
+
+        setError(
+          'No fue posible cargar los servicios. Intente nuevamente.'
+        )
+
+      } finally {
+
+        // Finalizamos la carga, exista o no un error.
+        setCargando(false)
+
+      }
+
+    }
+
+    // Ejecutamos la funcion de consulta.
+    cargarServicios()
+
+  }, [])
+
+
+  /*
+    CONSERVADO: estructura visual original.
+
+    Mantenemos las clases CSS, el contenedor,
+    la lista de servicios y TarjetaServicio.
+  */
+
+  return (
+
+    <section className="seccion catalogo-servicios">
+
+      <div className="contenedor">
+
+        {/* NUEVO: mensaje mientras esperamos los datos. */}
+
+        {cargando && (
+          <p>Cargando servicios...</p>
+        )}
+
+        {/* NUEVO: mensaje si falla la conexion. */}
+
+        {error && (
+          <p role="alert">{error}</p>
+        )}
+
+        {/* NUEVO: mensaje si no existen servicios activos. */}
+
+        {!cargando && !error && servicios.length === 0 && (
+          <p>No hay servicios disponibles.</p>
+        )}
+
+        <div className="lista-servicios">
+
+          {/*
+            ACTUALIZADO: recorremos los servicios
+            recibidos desde MySQL.
+          */}
+
+          {servicios.map((servicio) => {
+
+            /*
+              Relacionamos el ID de MySQL con
+              las imagenes y detalles originales.
+            */
+
+            const detalles =
+              detallesVisuales[servicio.id]
+              ?? detallesPredeterminados
+
+            return (
+
+              <TarjetaServicio
+
+                key={servicio.id}
+                idServicio={servicio.id}
+
+                imagen={obtenerImagenServicio(servicio, detalles)}
+
+                nombre={servicio.nombre}
+
+                tipo={detalles.tipo}
+
+                descripcion={servicio.descripcion}
+
+                incluye={detalles.incluye}
+
+                tituloProfesionales={
+                  detalles.tituloProfesionales
+                }
+
+                profesionales={detalles.profesionales}
+
+                etiquetaPrecio={detalles.etiquetaPrecio}
+
+                precio={formatearPrecio(servicio.precio)}
+
+                // ACTUALIZADO: enlace para servicios originales y nuevos.
+                enlace={
+                  detallesVisuales[servicio.id]
+                    ? detalles.enlace
+                    : `/servicio#servicio-${servicio.id}`
+                }
+
+              />
+
+            )
+
+          })}
+
+        </div>
+
+      </div>
+
+    </section>
+
+  )
+
+}
+
+// CONSERVADO: exportamos nuestro organismo.
 export default CatalogoServicios

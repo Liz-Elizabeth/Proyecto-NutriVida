@@ -2749,3 +2749,104 @@ body {
   }
 
 }
+/* ==========================================
+   NUEVO - EVALUACIÓN 3
+   AJUSTES DEL FORMULARIO CRUD
+   ========================================== */
+
+/* Ordenamos verticalmente todos los campos */
+.panel-administrador > section > form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Separamos las etiquetas de los campos */
+.panel-administrador form label {
+    margin-top: 8px;
+}
+
+/* Diseño del campo descripción */
+.panel-administrador textarea {
+    width: 100%;
+    min-height: 100px;
+    padding: 12px;
+    border: 1px solid #bdcfc0;
+    border-radius: 8px;
+    background-color: white;
+    font: inherit;
+    resize: vertical;
+}
+
+/* Diseño del campo de selección */
+.panel-administrador select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #bdcfc0;
+    border-radius: 8px;
+    background-color: white;
+    font: inherit;
+}
+
+/* Evitamos que el checkbox ocupe todo el ancho */
+.panel-administrador input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    accent-color: #245535;
+    cursor: pointer;
+}
+
+/* Botón para agregar o guardar un servicio */
+.panel-administrador > section > form > button {
+    width: 100%;
+    margin-top: 15px;
+}
+
+/* Mejoramos la presentación de las imágenes */
+.panel-administrador li img {
+    width: 100px;
+    height: 100px;
+    object-fit: contain;
+    border-radius: 10px;
+}
+
+/* Corregimos el botón cerrar sesión del encabezado */
+.acceso button.boton-login {
+    background-color: transparent;
+    color: white;
+    border: 1px solid white;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.acceso button.boton-login:hover {
+    background-color: #2f663c;
+}
+
+/* NUEVO - TERCERA EVALUACION.
+   Boton para confirmar la compra. */
+
+.carrito-confirmar {
+    width: 100%;
+    background-color: #245535;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    margin-bottom: 10px;
+}
+
+.carrito-confirmar:hover {
+    background-color: #367347;
+}
+
+.carrito-confirmar:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+

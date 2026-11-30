@@ -1,172 +1,428 @@
-
 /*
   ORGANISMO: GestionServicios.jsx
 
-  Administración temporal de servicios de NutriVida.
+  PROYECTO: NutriVida
+  TERCERA EVALUACIÓN
 
-  CRUD:
-  C - Crear servicios
-  R - Mostrar servicios
-  U - Editar servicios
-  D - Eliminar servicios
+  CONSERVADO:
+  - Formulario de creación.
+  - Lista de servicios.
+  - Formulario de edición.
+  - Botones de editar y eliminar.
+  - Arquitectura Atomic Design.
 
-  Los servicios se guardan temporalmente con useState.
+  ACTUALIZADO:
+  - CRUD conectado a Spring Boot y MySQL.
+  - Los identificadores son generados por MySQL.
+  - useState mantiene los datos en pantalla,
+    pero ya no es nuestro almacenamiento principal.
+
+  NUEVO:
+  - Solicitudes HTTP mediante Axios.
+  - Carga inicial mediante useEffect.
+  - Descripción del servicio.
+  - URL de la imagen.
+  - Estado activo o inactivo.
+  - Manejo de errores.
+  - Confirmación antes de eliminar.
 */
 
-// Importamos useState para guardar y actualizar datos
-import { useState } from 'react'
+// ACTUALIZADO: agregamos useEffect.
+import { useState, useEffect } from 'react'
+
+// NUEVO: importamos las operaciones del backend.
+import {
+  listarServicios,
+  buscarServicioPorId,
+  crearServicio,
+  actualizarServicio,
+  eliminarServicio as eliminarServicioAPI
+} from '../../services/servicioService.js'
+
+// NUEVO: importamos las imágenes originales.
+import imagenIntegral from '../../assets/img/plan-integral-mensual.jpg'
+import imagenConsulta from '../../assets/img/consulta-nutricional.jpg'
+import imagenPeso from '../../assets/img/habitos-saludables.png'
+import imagenDeportiva from '../../assets/img/plan-nutricion-deportiva.png'
+import imagenVegetariano from '../../assets/img/plan-vegetariano-vegano.png'
+import imagenSeguimiento from '../../assets/img/pack-seguimiento.png'
+
+// NUEVO: relacionamos los ID de MySQL
+// con las imágenes originales de NutriVida.
+const imagenesServicios = {
+  2: imagenConsulta,
+  3: imagenIntegral,
+  4: imagenPeso,
+  5: imagenDeportiva,
+  6: imagenVegetariano,
+  7: imagenSeguimiento
+}
+
+// NUEVO: obtenemos la imagen correspondiente.
+function obtenerImagenServicio(servicio) {
+
+  const ruta = servicio.imagenUrl?.trim()
+
+  // Si el administrador indicó una URL personalizada,
+  // utilizamos esa dirección.
+  if (
+    ruta &&
+    ruta !== 'consulta-inicial.jpg' &&
+    ruta !== '/imagen-servicio.png'
+  ) {
+    return ruta
+  }
+
+  // Si es un servicio original, mostramos su imagen.
+  // Si es nuevo, mostramos el logo predeterminado.
+  return imagenesServicios[servicio.id]
+    ?? '/imagen-servicio.png'
+}
 
 function GestionServicios() {
 
-  // Lista de servicios creados por el administrador
+  // CONSERVADO: lista de servicios.
   const [servicios, setServicios] = useState([])
 
-  // Datos para crear servicios
+  // NUEVO: estados para controlar las solicitudes.
+  const [cargando, setCargando] = useState(true)
+  const [procesando, setProcesando] = useState(false)
+  const [error, setError] = useState('')
+
+  // CONSERVADO: datos para crear servicios.
   const [nombre, setNombre] = useState('')
   const [precio, setPrecio] = useState('')
 
-  // ID del servicio que estamos editando
+  // NUEVO: atributos adicionales del backend.
+  const [descripcion, setDescripcion] = useState('')
+  const [imagenUrl, setImagenUrl] = useState('')
+  const [activo, setActivo] = useState(true)
+
+  // CONSERVADO: ID del servicio que editamos.
   const [idEditando, setIdEditando] = useState(null)
 
-  // Datos que modificamos durante la edición
+  // CONSERVADO: campos originales de edición.
   const [nombreEditar, setNombreEditar] = useState('')
   const [precioEditar, setPrecioEditar] = useState('')
 
+  // NUEVO: campos adicionales de edición.
+  const [descripcionEditar, setDescripcionEditar] = useState('')
+  const [imagenUrlEditar, setImagenUrlEditar] = useState('')
+  const [activoEditar, setActivoEditar] = useState(true)
+
+
   // ==========================================
-  // C - CREAR UN SERVICIO
+  // R - NUEVO: LISTAR SERVICIOS DESDE MYSQL
   // ==========================================
 
-  function agregarServicio(evento) {
+  async function cargarServicios() {
 
-    // Evita que se recargue la página
+    setCargando(true)
+    setError('')
+
+    try {
+
+      // GET /api/servicios
+      const datos = await listarServicios()
+
+      // Guardamos en pantalla los datos de MySQL.
+      setServicios(datos)
+
+    } catch (error) {
+
+      console.error('Error al cargar servicios:', error)
+
+      setError('NO FUE POSIBLE CARGAR LOS SERVICIOS')
+
+    } finally {
+
+      setCargando(false)
+    }
+  }
+
+
+  // ==========================================
+  // NUEVO: CARGAR AL INGRESAR AL PANEL
+  // ==========================================
+
+  useEffect(() => {
+
+    cargarServicios()
+
+  }, [])
+
+
+  // ==========================================
+  // NUEVO: VALIDAR NOMBRE Y PRECIO
+  // ==========================================
+
+  function datosValidos(nombreServicio, precioServicio) {
+
+    return (
+      nombreServicio.trim() !== '' &&
+      precioServicio !== '' &&
+      Number.isFinite(Number(precioServicio)) &&
+      Number(precioServicio) > 0
+    )
+  }
+
+
+  // ==========================================
+  // C - ACTUALIZADO: CREAR UN SERVICIO
+  // ==========================================
+
+  async function agregarServicio(evento) {
+
     evento.preventDefault()
 
-    // Comprobamos que los datos sean válidos
-    if (
-      nombre.trim() === '' ||
-      precio === '' ||
-      !Number.isFinite(Number(precio)) ||
-      Number(precio) <= 0
-    ) {
-      alert('DEBES INGRESAR UN NOMBRE Y UN PRECIO VÁLIDO')
+    if (procesando) {
       return
     }
 
-    // Creamos un objeto con los datos del servicio
-    // Creamos el servicio con una imagen por defecto
+    // CONSERVADO: validamos nombre y precio.
+    if (!datosValidos(nombre, precio)) {
+
+      alert('DEBES INGRESAR UN NOMBRE Y UN PRECIO VÁLIDO')
+
+      return
+    }
+
+    // NUEVO: validamos la descripción.
+    if (descripcion.trim() === '') {
+
+      alert('DEBES INGRESAR UNA DESCRIPCIÓN')
+
+      return
+    }
+
+    // ACTUALIZADO:
+    // Ya no utilizamos Date.now() para crear el ID.
+    // MySQL genera automáticamente el identificador.
+
     const nuevoServicio = {
-    id: Date.now(),
-    nombre: nombre.trim(),
-    precio: Number(precio),
-    imagen: '/imagen-servicio.png'
+
+      nombre: nombre.trim(),
+      precio: Number(precio),
+      descripcion: descripcion.trim(),
+      imagenUrl: imagenUrl.trim() || '/imagen-servicio.png',
+      activo: activo
+
     }
-    // Agregamos el nuevo servicio a la lista
-    setServicios([...servicios, nuevoServicio])
 
-    // Limpiamos los campos del formulario
-    setNombre('')
-    setPrecio('')
+    setProcesando(true)
+
+    try {
+
+      // POST /api/servicios
+      await crearServicio(nuevoServicio)
+
+      alert('SERVICIO CREADO CORRECTAMENTE')
+
+      // Limpiamos los campos del formulario.
+      setNombre('')
+      setPrecio('')
+      setDescripcion('')
+      setImagenUrl('')
+      setActivo(true)
+
+      // Consultamos nuevamente MySQL.
+      await cargarServicios()
+
+    } catch (error) {
+
+      console.error('Error al crear servicio:', error)
+
+      alert('NO FUE POSIBLE CREAR EL SERVICIO')
+
+    } finally {
+
+      setProcesando(false)
+    }
   }
 
-  // ==========================================
-  // U - COMENZAR A EDITAR UN SERVICIO
-  // ==========================================
-
-  function editarServicio(servicio) {
-
-    // Guardamos cuál servicio queremos editar
-    setIdEditando(servicio.id)
-
-    // Colocamos sus datos actuales en los campos
-    setNombreEditar(servicio.nombre)
-    setPrecioEditar(String(servicio.precio))
-  }
 
   // ==========================================
-  // U - GUARDAR LOS CAMBIOS DE LA EDICIÓN
+  // R - ACTUALIZADO: BUSCAR SERVICIO POR ID
   // ==========================================
 
-  function guardarEdicion(evento) {
+  async function editarServicio(servicio) {
 
-    // Evitamos que se recargue la página
-    evento.preventDefault()
-
-    // Validamos los datos modificados
-    if (
-      nombreEditar.trim() === '' ||
-      precioEditar === '' ||
-      !Number.isFinite(Number(precioEditar)) ||
-      Number(precioEditar) <= 0
-    ) {
-      alert('DEBES INGRESAR UN NOMBRE Y UN PRECIO VÁLIDO')
+    if (procesando) {
       return
     }
 
-    // Recorremos la lista y actualizamos
-    // solamente el servicio seleccionado
-    const serviciosActualizados = servicios.map((servicio) => {
+    setProcesando(true)
 
-      // Si encontramos el servicio que estamos editando
-      if (servicio.id === idEditando) {
+    try {
 
-        // Devolvemos el servicio con los datos nuevos
-        return {
-          ...servicio,
-          nombre: nombreEditar.trim(),
-          precio: Number(precioEditar)
-        }
-      }
+      // GET /api/servicios/{id}
+      // Recuperamos los datos actuales desde MySQL.
 
-      // Los demás servicios quedan sin cambios
-      return servicio
-    })
+      const datos = await buscarServicioPorId(servicio.id)
 
-    // Guardamos la lista actualizada
-    setServicios(serviciosActualizados)
+      setIdEditando(datos.id)
 
-    // Cerramos el formulario de edición
-    setIdEditando(null)
-    setNombreEditar('')
-    setPrecioEditar('')
+      // Colocamos los datos en el formulario.
+      setNombreEditar(datos.nombre)
+      setPrecioEditar(String(datos.precio))
+      setDescripcionEditar(datos.descripcion ?? '')
+      setImagenUrlEditar(datos.imagenUrl ?? '')
+      setActivoEditar(datos.activo === true)
+
+    } catch (error) {
+
+      console.error('Error al buscar servicio:', error)
+
+      alert('NO FUE POSIBLE OBTENER EL SERVICIO')
+
+    } finally {
+
+      setProcesando(false)
+    }
   }
 
+
   // ==========================================
-  // CANCELAR LA EDICIÓN
+  // U - ACTUALIZADO: GUARDAR EDICIÓN
+  // ==========================================
+
+  async function guardarEdicion(evento) {
+
+    evento.preventDefault()
+
+    if (procesando) {
+      return
+    }
+
+    // Validamos los datos modificados.
+    if (!datosValidos(nombreEditar, precioEditar)) {
+
+      alert('DEBES INGRESAR UN NOMBRE Y UN PRECIO VÁLIDO')
+
+      return
+    }
+
+    if (descripcionEditar.trim() === '') {
+
+      alert('DEBES INGRESAR UNA DESCRIPCIÓN')
+
+      return
+    }
+
+    // Enviamos todos los atributos para evitar
+    // perder información del servicio existente.
+
+    const servicioActualizado = {
+
+      nombre: nombreEditar.trim(),
+      precio: Number(precioEditar),
+      descripcion: descripcionEditar.trim(),
+      imagenUrl: imagenUrlEditar.trim() || '/imagen-servicio.png',
+      activo: activoEditar
+
+    }
+
+    setProcesando(true)
+
+    try {
+
+      // PUT /api/servicios/{id}
+      await actualizarServicio(
+        idEditando,
+        servicioActualizado
+      )
+
+      alert('SERVICIO ACTUALIZADO CORRECTAMENTE')
+
+      cancelarEdicion()
+
+      // Recuperamos los datos actualizados.
+      await cargarServicios()
+
+    } catch (error) {
+
+      console.error('Error al actualizar servicio:', error)
+
+      alert('NO FUE POSIBLE ACTUALIZAR EL SERVICIO')
+
+    } finally {
+
+      setProcesando(false)
+    }
+  }
+
+
+  // ==========================================
+  // CONSERVADO: CANCELAR LA EDICIÓN
   // ==========================================
 
   function cancelarEdicion() {
 
-    // Dejamos de editar el servicio
     setIdEditando(null)
-
-    // Limpiamos los campos de edición
     setNombreEditar('')
     setPrecioEditar('')
+
+    // NUEVO: limpiamos los campos adicionales.
+    setDescripcionEditar('')
+    setImagenUrlEditar('')
+    setActivoEditar(true)
   }
 
+
   // ==========================================
-  // D - ELIMINAR UN SERVICIO
+  // D - ACTUALIZADO: ELIMINAR SERVICIO
   // ==========================================
 
-  function eliminarServicio(id) {
+  async function eliminarServicio(id) {
 
-    // Conservamos los servicios con ID diferente
-    const serviciosActualizados = servicios.filter(
-      (servicio) => servicio.id !== id
+    if (procesando) {
+      return
+    }
+
+    // NUEVO: solicitamos confirmación antes
+    // de eliminar permanentemente en MySQL.
+
+    const confirmar = window.confirm(
+      '¿ESTÁS SEGURO DE ELIMINAR ESTE SERVICIO?'
     )
 
-    // Actualizamos la lista
-    setServicios(serviciosActualizados)
+    if (!confirmar) {
+      return
+    }
 
-    // Si estábamos editando ese servicio,
-    // también cerramos el formulario de edición
-    if (idEditando === id) {
-      cancelarEdicion()
+    setProcesando(true)
+
+    try {
+
+      // DELETE /api/servicios/{id}
+      await eliminarServicioAPI(id)
+
+      alert('SERVICIO ELIMINADO CORRECTAMENTE')
+
+      if (idEditando === id) {
+
+        cancelarEdicion()
+      }
+
+      // Consultamos nuevamente MySQL.
+      await cargarServicios()
+
+    } catch (error) {
+
+      console.error('Error al eliminar servicio:', error)
+
+      alert('NO FUE POSIBLE ELIMINAR EL SERVICIO')
+
+    } finally {
+
+      setProcesando(false)
     }
   }
 
+
   // ==========================================
-  // R - MOSTRAR EL FORMULARIO Y LOS SERVICIOS
+  // CONSERVADO Y ACTUALIZADO:
+  // ESTRUCTURA VISUAL DEL CRUD
   // ==========================================
 
   return (
@@ -175,7 +431,10 @@ function GestionServicios() {
       <h2>Gestión de servicios</h2>
 
       {/* FORMULARIO PARA CREAR SERVICIOS */}
+
       <form onSubmit={agregarServicio}>
+
+        {/* CONSERVADO: nombre */}
 
         <label htmlFor="nombreServicio">
           Nombre del servicio
@@ -187,6 +446,9 @@ function GestionServicios() {
           value={nombre}
           onChange={(evento) => setNombre(evento.target.value)}
         />
+
+
+        {/* CONSERVADO: precio */}
 
         <label htmlFor="precioServicio">
           Precio del servicio
@@ -200,110 +462,275 @@ function GestionServicios() {
           onChange={(evento) => setPrecio(evento.target.value)}
         />
 
-        <button type="submit">
-          Agregar servicio
+
+        {/* NUEVO: descripción */}
+
+        <label htmlFor="descripcionServicio">
+          Descripción del servicio
+        </label>
+
+        <textarea
+          id="descripcionServicio"
+          value={descripcion}
+          onChange={(evento) => setDescripcion(evento.target.value)}
+        />
+
+
+        {/* NUEVO: dirección de la imagen */}
+
+        <label htmlFor="imagenServicio">
+          URL de la imagen
+        </label>
+
+        <input
+          id="imagenServicio"
+          type="text"
+          value={imagenUrl}
+          placeholder="/imagen-servicio.png"
+          onChange={(evento) => setImagenUrl(evento.target.value)}
+        />
+
+
+        {/* NUEVO: estado del servicio */}
+
+        <label htmlFor="activoServicio">
+
+          <input
+            id="activoServicio"
+            type="checkbox"
+            checked={activo}
+            onChange={(evento) => setActivo(evento.target.checked)}
+          />
+
+          Servicio activo
+
+        </label>
+
+
+        {/* CONSERVADO: botón de creación */}
+
+        <button
+          type="submit"
+          disabled={procesando}
+        >
+          {procesando ? 'Procesando...' : 'Agregar servicio'}
         </button>
 
       </form>
 
-      {/* LISTA DE SERVICIOS CREADOS */}
+
+      {/* LISTA DE SERVICIOS */}
+
       <h3>Servicios agregados</h3>
 
-      {servicios.length === 0 ? (
 
-        <p>Todavía no hay servicios agregados.</p>
+      {/* NUEVO: mensaje de carga */}
 
-      ) : (
+      {cargando && (
+        <p>Cargando servicios desde MySQL...</p>
+      )}
 
-        <ul>
 
-          {servicios.map((servicio) => (
+      {/* NUEVO: mensaje de error */}
 
-            <li key={servicio.id}>
-              {/* Imagen genérica del servicio */}
-                <img
-                    src={servicio.imagen}
-                    alt={`Imagen de ${servicio.nombre}`}
-                    width="100"
-                />
+      {error && (
+        <p>{error}</p>
+      )}
 
-                {/* Nombre y precio del servicio */}
+
+      {/* MOSTRAR SERVICIOS */}
+
+      {!cargando && !error && (
+
+        servicios.length === 0 ? (
+
+          <p>Todavía no hay servicios agregados.</p>
+
+        ) : (
+
+          <ul>
+
+            {servicios.map((servicio) => (
+
+              <li key={servicio.id}>
+
+              {/* ACTUALIZADO: imagen correspondiente al servicio */}
+
+              <img
+                src={obtenerImagenServicio(servicio)}
+                alt={`Imagen de ${servicio.nombre}`}
+                width="100"
+                onError={(evento) => {
+                  // Si la imagen no existe, mostramos el logo.
+                  if (!evento.currentTarget.src.endsWith('/imagen-servicio.png')) {
+                    evento.currentTarget.src = '/imagen-servicio.png'
+                  }
+                }}
+              />
+
+                {/* CONSERVADO: nombre y precio */}
+
                 <p>
-                    {servicio.nombre} - ${servicio.precio}
+                  {servicio.nombre} - ${servicio.precio}
                 </p>
 
-             
-              {/* Botón para modificar este servicio */}
-              <button
-                type="button"
-                onClick={() => editarServicio(servicio)}
-              >
-                Editar
-              </button>
 
-              {/* Botón para eliminar este servicio */}
-              <button
-                type="button"
-                onClick={() => eliminarServicio(servicio.id)}
-              >
-                Eliminar
-              </button>
+                {/* NUEVO: descripción */}
 
-              {/* MOSTRAMOS LA EDICIÓN SOLO
-                  PARA EL SERVICIO SELECCIONADO */}
-              {idEditando === servicio.id && (
+                <p>{servicio.descripcion}</p>
 
-                <form onSubmit={guardarEdicion}>
 
-                  <h4>Editar servicio</h4>
+                {/* NUEVO: estado */}
 
-                  <label htmlFor="nombreEditar">
-                    Nuevo nombre
-                  </label>
+                <p>
+                  Estado: {servicio.activo ? 'Activo' : 'Inactivo'}
+                </p>
 
-                  <input
-                    id="nombreEditar"
-                    type="text"
-                    value={nombreEditar}
-                    onChange={(evento) =>
-                      setNombreEditar(evento.target.value)
-                    }
-                  />
 
-                  <label htmlFor="precioEditar">
-                    Nuevo precio
-                  </label>
+                {/* CONSERVADO: botón editar */}
 
-                  <input
-                    id="precioEditar"
-                    type="number"
-                    min="1"
-                    value={precioEditar}
-                    onChange={(evento) =>
-                      setPrecioEditar(evento.target.value)
-                    }
-                  />
+                <button
+                  type="button"
+                  disabled={procesando}
+                  onClick={() => editarServicio(servicio)}
+                >
+                  Editar
+                </button>
 
-                  <button type="submit">
-                    Guardar cambios
-                  </button>
 
-                  <button
-                    type="button"
-                    onClick={cancelarEdicion}
-                  >
-                    Cancelar
-                  </button>
+                {/* CONSERVADO: botón eliminar */}
 
-                </form>
+                <button
+                  type="button"
+                  disabled={procesando}
+                  onClick={() => eliminarServicio(servicio.id)}
+                >
+                  Eliminar
+                </button>
 
-              )}
 
-            </li>
+                {/* FORMULARIO DE EDICIÓN */}
 
-          ))}
+                {idEditando === servicio.id && (
 
-        </ul>
+                  <form onSubmit={guardarEdicion}>
+
+                    <h4>Editar servicio</h4>
+
+
+                    {/* CONSERVADO: editar nombre */}
+
+                    <label htmlFor="nombreEditar">
+                      Nuevo nombre
+                    </label>
+
+                    <input
+                      id="nombreEditar"
+                      type="text"
+                      value={nombreEditar}
+                      onChange={(evento) =>
+                        setNombreEditar(evento.target.value)
+                      }
+                    />
+
+
+                    {/* CONSERVADO: editar precio */}
+
+                    <label htmlFor="precioEditar">
+                      Nuevo precio
+                    </label>
+
+                    <input
+                      id="precioEditar"
+                      type="number"
+                      min="1"
+                      value={precioEditar}
+                      onChange={(evento) =>
+                        setPrecioEditar(evento.target.value)
+                      }
+                    />
+
+
+                    {/* NUEVO: editar descripción */}
+
+                    <label htmlFor="descripcionEditar">
+                      Nueva descripción
+                    </label>
+
+                    <textarea
+                      id="descripcionEditar"
+                      value={descripcionEditar}
+                      onChange={(evento) =>
+                        setDescripcionEditar(evento.target.value)
+                      }
+                    />
+
+
+                    {/* NUEVO: editar imagen */}
+
+                    <label htmlFor="imagenUrlEditar">
+                      URL de la imagen
+                    </label>
+
+                    <input
+                      id="imagenUrlEditar"
+                      type="text"
+                      value={imagenUrlEditar}
+                      onChange={(evento) =>
+                        setImagenUrlEditar(evento.target.value)
+                      }
+                    />
+
+
+                    {/* NUEVO: editar estado */}
+
+                    <label htmlFor="activoEditar">
+
+                      <input
+                        id="activoEditar"
+                        type="checkbox"
+                        checked={activoEditar}
+                        onChange={(evento) =>
+                          setActivoEditar(evento.target.checked)
+                        }
+                      />
+
+                      Servicio activo
+
+                    </label>
+
+
+                    {/* CONSERVADO: guardar cambios */}
+
+                    <button
+                      type="submit"
+                      disabled={procesando}
+                    >
+                      Guardar cambios
+                    </button>
+
+
+                    {/* CONSERVADO: cancelar */}
+
+                    <button
+                      type="button"
+                      disabled={procesando}
+                      onClick={cancelarEdicion}
+                    >
+                      Cancelar
+                    </button>
+
+                  </form>
+
+                )}
+
+              </li>
+
+            ))}
+
+          </ul>
+
+        )
 
       )}
 

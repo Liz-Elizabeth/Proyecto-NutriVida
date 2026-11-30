@@ -1,24 +1,32 @@
-
 /*
   NUTRIVIDA - App.jsx
 
+  TERCERA EVALUACIÓN
+
   Contiene todas las rutas del proyecto.
 
-  Header y Footer se muestran en todas
-  las páginas de NutriVida.
+  CONSERVADO:
+  - Arquitectura original.
+  - Todas las páginas existentes.
+  - Header y Footer.
+  - Rutas de navegación.
+
+  ACTUALIZADO:
+  - Protección de rutas mediante sesión JWT.
+  - Acceso según el rol del usuario.
 */
 
-// CSS principal
+// CONSERVADO: CSS principal.
 import './App.css'
 
-// React Router
+// CONSERVADO: React Router.
 import { Routes, Route } from 'react-router-dom'
 
-// Componentes compartidos
+// CONSERVADO: componentes compartidos.
 import Header from './components/organismos/Header.jsx'
 import Footer from './components/organismos/Footer.jsx'
 
-// Páginas
+// CONSERVADO: páginas originales.
 import Inicio from './pages/Inicio.jsx'
 import Servicios from './pages/Servicios.jsx'
 import Servicio from './pages/Servicio.jsx'
@@ -29,7 +37,8 @@ import Carrito from './pages/Carrito.jsx'
 import Perfil from './pages/Perfil.jsx'
 import NoEncontrada from './pages/NoEncontrada.jsx'
 
-// Ruta protegida
+// CONSERVADO: importación de RutaProtegida.
+// Ahora este componente comprueba el JWT y el rol.
 import RutaProtegida from './RutaProtegida.jsx'
 
 function App() {
@@ -37,65 +46,71 @@ function App() {
   return (
     <>
 
-      {/* Encabezado de NutriVida */}
+      {/* CONSERVADO: encabezado de NutriVida */}
       <Header />
 
       {/* Rutas de navegación */}
       <Routes>
 
-        {/* Inicio */}
+        {/* CONSERVADO: Inicio */}
         <Route
           path="/"
           element={<Inicio />}
         />
 
-        {/* Servicios */}
+        {/* CONSERVADO: Servicios */}
         <Route
           path="/servicios"
           element={<Servicios />}
         />
 
-        {/* Detalle de servicios */}
+        {/* CONSERVADO: Detalle de servicios */}
         <Route
           path="/servicio"
           element={<Servicio />}
         />
 
-        {/* Inicio de sesión */}
+        {/* CONSERVADO: Inicio de sesión */}
         <Route
           path="/login"
           element={<Login />}
         />
 
-        {/* Registro */}
+        {/* CONSERVADO: Registro */}
         <Route
           path="/registro"
           element={<Registro />}
         />
 
-        {/* Carrito */}
+        {/* CONSERVADO: Carrito */}
         <Route
           path="/carrito"
           element={<Carrito />}
         />
 
-        {/* Mi Perfil */}
+        {/* NUEVO: protección del perfil del paciente */}
+        {/* Solamente permite ingresar al rol USER */}
         <Route
           path="/perfil"
-          element={<Perfil />}
+          element={
+            <RutaProtegida rolPermitido="USER">
+              <Perfil />
+            </RutaProtegida>
+          }
         />
 
-        {/* Administrador protegido */}
+        {/* ACTUALIZADO: Administrador protegido */}
+        {/* Solamente permite ingresar al rol ADMIN */}
         <Route
           path="/administrador"
           element={
-            <RutaProtegida>
+            <RutaProtegida rolPermitido="ADMIN">
               <Administrador />
             </RutaProtegida>
           }
         />
 
-        {/* Página para rutas desconocidas */}
+        {/* CONSERVADO: página para rutas desconocidas */}
         <Route
           path="*"
           element={<NoEncontrada />}
@@ -103,7 +118,7 @@ function App() {
 
       </Routes>
 
-      {/* Pie de página de NutriVida */}
+      {/* CONSERVADO: pie de página de NutriVida */}
       <Footer />
 
     </>

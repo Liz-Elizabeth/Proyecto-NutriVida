@@ -1,37 +1,39 @@
-
 /*
   ÁTOMO: BotonAgregarCarrito.jsx
 
-  Permite agregar un servicio al carrito
-  desde cualquier tarjeta de NutriVida.
+  CONSERVADO:
+  - Navegación.
+  - Cantidades.
+  - localStorage.
+  - Diseño del botón.
 
-  Guarda el servicio en localStorage
-  y después abre la página Carrito.
+  ACTUALIZADO:
+  - Identificadores reales de MySQL.
+  - Nueva clave de almacenamiento.
 */
 
 import { useNavigate } from 'react-router-dom'
 
+// NUEVO: evitamos mezclar los identificadores antiguos
+// con los identificadores reales de MySQL.
+const CLAVE_CARRITO = 'nutrividaCarritoV2'
+
 function BotonAgregarCarrito({ idServicio }) {
 
-  // Permite cambiar de página
   const navigate = useNavigate()
-
-  // ==========================================
-  // AGREGAR SERVICIO AL CARRITO
-  // ==========================================
 
   function agregarAlCarrito() {
 
-    // Buscamos si ya existe un carrito guardado
-    const guardado = localStorage.getItem('nutrividaCarrito')
+    const guardado = localStorage.getItem(
+      CLAVE_CARRITO
+    )
 
-    // Comenzamos con un carrito vacío
     let carrito = []
 
-    // Si había datos guardados, los recuperamos
     if (guardado) {
 
       try {
+
         const datos = JSON.parse(guardado)
 
         if (Array.isArray(datos)) {
@@ -39,21 +41,25 @@ function BotonAgregarCarrito({ idServicio }) {
         }
 
       } catch (error) {
-        console.error('Error al recuperar el carrito:', error)
+
+        console.error(
+          'Error al recuperar el carrito:',
+          error
+        )
       }
     }
 
-    // Buscamos si el servicio ya está agregado
+    // Buscamos el servicio mediante su ID real.
     const existe = carrito.find(
-      (item) => item.id === idServicio
+      item => item.id === idServicio
     )
 
     if (existe) {
 
-      // Si ya existe, aumentamos su cantidad
-      carrito = carrito.map((item) => {
+      carrito = carrito.map(item => {
 
         if (item.id === idServicio) {
+
           return {
             ...item,
             cantidad: item.cantidad + 1
@@ -65,7 +71,6 @@ function BotonAgregarCarrito({ idServicio }) {
 
     } else {
 
-      // Si no existe, lo agregamos con cantidad 1
       carrito = [
         ...carrito,
         {
@@ -75,19 +80,15 @@ function BotonAgregarCarrito({ idServicio }) {
       ]
     }
 
-    // Guardamos el carrito actualizado
+    // Guardamos el carrito actualizado.
     localStorage.setItem(
-      'nutrividaCarrito',
+      CLAVE_CARRITO,
       JSON.stringify(carrito)
     )
 
-    // Mostramos el carrito al paciente
+    // Abrimos la página del carrito.
     navigate('/carrito')
   }
-
-  // ==========================================
-  // BOTÓN VISUAL
-  // ==========================================
 
   return (
     <button

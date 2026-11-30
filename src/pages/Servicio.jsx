@@ -1,85 +1,358 @@
-
 /*
   PÁGINA: Servicio.jsx
+  PROYECTO: NutriVida
+  TERCERA EVALUACIÓN
 
-  Representa servicio.html original.
-  Contiene la portada y los detalles de los planes.
+  CONSERVADO:
+  - Portada original.
+  - Imágenes y profesionales.
+  - Información adicional.
+  - Diseño alternado.
+  - Navegación mediante identificadores.
 
-  Por ahora conectamos el Plan Integral Mensual.
+  ACTUALIZADO:
+  - Nombre, precio y descripción desde MySQL.
+
+  NUEVO:
+  - Conexión mediante Axios.
+  - Servicios activos.
+  - Servicios nuevos registrados por el administrador.
+  - Estados de carga y error.
 */
 
-// Importamos el organismo reutilizable
-import DetalleServicio from '../components/organismos/DetalleServicio.jsx'
-
-// Imágenes originales del primer plan
-import imagenIntegral from '../assets/img/plan-integral-mensual.jpg'
-import imagenCamila from '../assets/img/nutricionista-camila-soto.png'
-import imagenValentina from '../assets/img/nutricionista-valentina-munoz.png'
-// Imagen original de Consulta Nutricional Inicial
-import imagenConsulta from '../assets/img/consulta-nutricional.jpg'
-
-// Fotografía de Felipe Herrera
-import imagenFelipe from '../assets/img/nutricionista-felipe-herrera.png'
-
-// Imagen original del Plan Control de Peso
-import imagenPeso from '../assets/img/habitos-saludables.png'
-
-// Imagen original del Plan Nutrición Deportiva
-import imagenDeportiva from '../assets/img/plan-nutricion-deportiva.png'
-
-// Fotografía original de Daniela Rojas
-import imagenDaniela from '../assets/img/nutricionista-daniela-rojas.png'
-
-// Imagen original del Plan Vegetariano y Vegano
-import imagenVegetariano from '../assets/img/plan-vegetariano-vegano.png'
-
-// Imagen original del Pack de Seguimiento
-import imagenSeguimiento from '../assets/img/pack-seguimiento.png'
-// useEffect permite ejecutar una acción cuando cambia la ruta
-import { useEffect } from 'react'
-
-// useLocation permite conocer la dirección actual
+import { useState, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
+import DetalleServicio from '../components/organismos/DetalleServicio.jsx'
 
+// NUEVO: conexión con nuestro backend.
+import { listarServicios } from '../services/servicioService.js'
 
+// CONSERVADO: imágenes originales.
+import imagenIntegral from '../assets/img/plan-integral-mensual.jpg'
+import imagenConsulta from '../assets/img/consulta-nutricional.jpg'
+import imagenPeso from '../assets/img/habitos-saludables.png'
+import imagenDeportiva from '../assets/img/plan-nutricion-deportiva.png'
+import imagenVegetariano from '../assets/img/plan-vegetariano-vegano.png'
+import imagenSeguimiento from '../assets/img/pack-seguimiento.png'
 
+// CONSERVADO: fotografías de profesionales.
+import imagenCamila from '../assets/img/nutricionista-camila-soto.png'
+import imagenValentina from '../assets/img/nutricionista-valentina-munoz.png'
+import imagenFelipe from '../assets/img/nutricionista-felipe-herrera.png'
+import imagenDaniela from '../assets/img/nutricionista-daniela-rojas.png'
 
+// ACTUALIZADO:
+// Relacionamos los detalles originales con los ID de MySQL.
+
+const detallesOriginales = {
+
+  3: {
+    id: 'plan-integral',
+    imagen: imagenIntegral,
+    tipo: 'PLAN COMPLETO',
+
+    incluye: [
+      'Evaluación nutricional inicial.',
+      'Plan alimentario personalizado.',
+      'Definición de objetivos.',
+      'Seguimiento durante el mes.',
+      'Ajustes según evolución.'
+    ],
+
+    profesionales: [
+      {
+        nombre: 'Camila Soto',
+        especialidad: 'Nutrición Clínica y Control de Peso',
+        imagen: imagenCamila
+      },
+      {
+        nombre: 'Valentina Muñoz',
+        especialidad: 'Nutrición Vegetariana y Vegana',
+        imagen: imagenValentina
+      }
+    ],
+
+    informacionExtra:
+      'Este plan ofrece mayor acompañamiento que una consulta individual, ya que incluye seguimiento y ajustes durante el proceso.'
+  },
+
+  2: {
+    id: 'consulta-inicial',
+    imagen: imagenConsulta,
+    tipo: 'PRIMERA ATENCIÓN',
+
+    incluye: [
+      'Entrevista nutricional.',
+      'Revisión de hábitos alimentarios.',
+      'Registro de antecedentes.',
+      'Definición de objetivos.',
+      'Orientación inicial.'
+    ],
+
+    profesionales: [
+      {
+        nombre: 'Camila Soto',
+        especialidad: 'Nutrición Clínica',
+        imagen: imagenCamila
+      },
+      {
+        nombre: 'Felipe Herrera',
+        especialidad: 'Nutrición Clínica y Metabólica',
+        imagen: imagenFelipe
+      }
+    ],
+
+    informacionExtra:
+      'Esta consulta es ideal para comenzar. Después de la evaluación, el profesional puede orientar al paciente hacia un plan específico.'
+  },
+
+  4: {
+    id: 'control-peso',
+    imagen: imagenPeso,
+    tipo: 'HÁBITOS Y OBJETIVOS',
+
+    incluye: [
+      'Evaluación nutricional.',
+      'Registro de mediciones.',
+      'Plan alimentario personalizado.',
+      'Definición de metas.',
+      'Control de progreso.'
+    ],
+
+    profesionales: [
+      {
+        nombre: 'Camila Soto',
+        especialidad: 'Control de Peso',
+        imagen: imagenCamila
+      },
+      {
+        nombre: 'Felipe Herrera',
+        especialidad: 'Nutrición Metabólica',
+        imagen: imagenFelipe
+      }
+    ],
+
+    informacionExtra:
+      'El objetivo es realizar cambios progresivos en la alimentación y revisar la evolución del paciente durante los controles.'
+  },
+
+  5: {
+    id: 'nutricion-deportiva',
+    imagen: imagenDeportiva,
+    tipo: 'ACTIVIDAD FÍSICA',
+
+    incluye: [
+      'Evaluación nutricional.',
+      'Revisión de actividad física.',
+      'Planificación alimentaria.',
+      'Orientación pre y post ejercicio.',
+      'Seguimiento de objetivos.'
+    ],
+
+    profesionales: [
+      {
+        nombre: 'Daniela Rojas',
+        especialidad: 'Nutrición Deportiva',
+        imagen: imagenDaniela
+      }
+    ],
+
+    informacionExtra:
+      'El plan considera el tipo de actividad, frecuencia de entrenamiento y objetivos de cada persona.'
+  },
+
+  6: {
+    id: 'vegetariano-vegano',
+    imagen: imagenVegetariano,
+    tipo: 'ALIMENTACIÓN BASADA EN PLANTAS',
+
+    incluye: [
+      'Evaluación alimentaria.',
+      'Revisión de hábitos.',
+      'Planificación personalizada.',
+      'Educación alimentaria.',
+      'Seguimiento.'
+    ],
+
+    profesionales: [
+      {
+        nombre: 'Valentina Muñoz',
+        especialidad: 'Nutrición Vegetariana y Vegana',
+        imagen: imagenValentina
+      }
+    ],
+
+    informacionExtra:
+      'La planificación considera las preferencias alimentarias y necesidades individuales de cada paciente.'
+  },
+
+  7: {
+    id: 'seguimiento',
+    imagen: imagenSeguimiento,
+    tipo: 'CONTINUIDAD',
+
+    incluye: [
+      'Control de progreso.',
+      'Revisión de objetivos.',
+      'Revisión de mediciones.',
+      'Ajustes del plan.',
+      'Nuevas recomendaciones.'
+    ],
+
+    profesionales: [
+      {
+        nombre: 'Camila Soto',
+        especialidad: 'Nutrición Clínica',
+        imagen: imagenCamila
+      },
+      {
+        nombre: 'Valentina Muñoz',
+        especialidad: 'Nutrición Vegetariana y Vegana',
+        imagen: imagenValentina
+      }
+    ],
+
+    informacionExtra:
+      'Este servicio está dirigido a pacientes que ya cuentan con una evaluación y un plan previo.'
+  }
+}
+
+// CONSERVADO: orden visual original.
+const ordenOriginal = [3, 2, 4, 5, 6, 7]
+
+// NUEVO: información para servicios nuevos.
+function obtenerDetalles(servicio) {
+
+  return detallesOriginales[servicio.id] ?? {
+    id: `servicio-${servicio.id}`,
+    imagen: '/imagen-servicio.png',
+    tipo: 'SERVICIO NUTRICIONAL',
+    incluye: [],
+    profesionales: [],
+    informacionExtra: 'Consulta con NutriVida para obtener más información.'
+  }
+}
+
+// NUEVO: obtenemos la imagen correspondiente.
+function obtenerImagenServicio(servicio, detalles) {
+
+  const ruta = servicio.imagenUrl?.trim()
+
+  if (
+    ruta &&
+    ruta !== 'consulta-inicial.jpg' &&
+    ruta !== '/imagen-servicio.png'
+  ) {
+    return ruta
+  }
+
+  return detalles.imagen
+}
+
+// NUEVO: convertimos el precio a pesos chilenos.
+function formatearPrecio(precio) {
+
+  return new Intl.NumberFormat('es-CL', {
+    style: 'currency',
+    currency: 'CLP'
+  }).format(precio)
+}
 
 function Servicio() {
-    // Obtenemos la dirección actual del navegador
+
+  // CONSERVADO: dirección actual del navegador.
   const location = useLocation()
 
-  // Buscamos el servicio seleccionado cuando cambia el enlace
+  // NUEVO: estados para los datos del backend.
+  const [servicios, setServicios] = useState([])
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState('')
+
+  // NUEVO: consultar servicios desde MySQL.
   useEffect(() => {
 
-    // Si la dirección no contiene #, no desplazamos la página
-    if (!location.hash) {
+    async function cargarServicios() {
+
+      try {
+
+        const datos = await listarServicios()
+
+        // Mostramos solamente los servicios activos.
+        const activos = datos.filter(
+          servicio => servicio.activo === true
+        )
+
+        // Conservamos el orden original.
+        activos.sort((a, b) => {
+
+          const posicionA = ordenOriginal.indexOf(a.id)
+          const posicionB = ordenOriginal.indexOf(b.id)
+
+          const ordenA = posicionA === -1
+            ? Infinity
+            : posicionA
+
+          const ordenB = posicionB === -1
+            ? Infinity
+            : posicionB
+
+          return ordenA === ordenB
+            ? a.id - b.id
+            : ordenA - ordenB
+        })
+
+        setServicios(activos)
+
+      } catch (error) {
+
+        console.error(error)
+
+        setError(
+          'No fue posible cargar los servicios.'
+        )
+
+      } finally {
+
+        setCargando(false)
+      }
+    }
+
+    cargarServicios()
+
+  }, [])
+
+  // ACTUALIZADO:
+  // Esperamos que lleguen los datos antes
+  // de desplazarnos al servicio seleccionado.
+
+  useEffect(() => {
+
+    if (cargando || !location.hash) {
       return
     }
 
-    // Quitamos el símbolo # para obtener el id
     const idServicio = location.hash.substring(1)
 
-    // Buscamos la sección que tiene ese id
     const seccion = document.getElementById(idServicio)
 
-    // Si encontramos la sección, nos desplazamos hasta ella
     if (seccion) {
+
       seccion.scrollIntoView({
         behavior: 'smooth',
         block: 'start'
       })
     }
 
-  }, [location.hash])
-
+  }, [location.hash, cargando, servicios])
 
   return (
     <main>
 
-      {/* Portada original de servicio.html */}
+      {/* CONSERVADO: portada original */}
+
       <section className="portada-interna">
+
         <div className="contenedor">
 
           <p className="etiqueta">
@@ -95,244 +368,72 @@ function Servicio() {
             profesionales que pueden acompañarte.
           </p>
 
-          {/* Regresa al catálogo */}
-          <a href="/servicios" className="boton-secundario">
+          <a
+            href="/servicios"
+            className="boton-secundario"
+          >
             Volver a Servicios
           </a>
 
         </div>
+
       </section>
 
-      {/* Primer servicio: Plan Integral Mensual */}
-      <DetalleServicio
+      {/* NUEVO: mensajes de carga y error */}
 
-        id="plan-integral"
+      {cargando && (
+        <p>Cargando servicios...</p>
+      )}
 
-        imagen={imagenIntegral}
+      {error && (
+        <p role="alert">{error}</p>
+      )}
 
-        nombre="Plan Integral Mensual"
+      {!cargando && !error && servicios.length === 0 && (
+        <p>No hay servicios disponibles.</p>
+      )}
 
-        tipo="PLAN COMPLETO"
+      {/* ACTUALIZADO:
+          Generamos los detalles con los datos de MySQL.
+      */}
 
-        descripcion="Servicio pensado para personas que desean comenzar un proceso nutricional con evaluación, planificación y seguimiento."
+      {servicios.map((servicio, indice) => {
 
-        incluye={[
-          'Evaluación nutricional inicial.',
-          'Plan alimentario personalizado.',
-          'Definición de objetivos.',
-          'Seguimiento durante el mes.',
-          'Ajustes según evolución.'
-        ]}
+        const detalles = obtenerDetalles(servicio)
 
-        profesionales={[
-          {
-            nombre: 'Camila Soto',
-            especialidad: 'Nutrición Clínica y Control de Peso',
-            imagen: imagenCamila
-          },
-          {
-            nombre: 'Valentina Muñoz',
-            especialidad: 'Nutrición Vegetariana y Vegana',
-            imagen: imagenValentina
-          }
-        ]}
+        return (
 
-        precio="$35.000"
+          <DetalleServicio
 
-        informacionExtra="Este plan ofrece mayor acompañamiento que una consulta individual, ya que incluye seguimiento y ajustes durante el proceso."
+            key={servicio.id}
 
-      />
+            id={detalles.id}
 
-      {/* Aquí agregaremos los otros cinco servicios */}
-      
-{/* Segundo servicio: Consulta Nutricional Inicial */}
-<DetalleServicio
-  id="consulta-inicial"
+            alterno={indice % 2 !== 0}
 
-  // Conservamos la clase alterna del HTML original
-  alterno={true}
+            imagen={obtenerImagenServicio(
+              servicio,
+              detalles
+            )}
 
-  imagen={imagenConsulta}
+            nombre={servicio.nombre}
 
-  nombre="Consulta Nutricional Inicial"
+            tipo={detalles.tipo}
 
-  tipo="PRIMERA ATENCIÓN"
+            descripcion={servicio.descripcion}
 
-  descripcion="Primera evaluación destinada a conocer hábitos, antecedentes y objetivos del paciente."
+            incluye={detalles.incluye}
 
-  incluye={[
-    'Entrevista nutricional.',
-    'Revisión de hábitos alimentarios.',
-    'Registro de antecedentes.',
-    'Definición de objetivos.',
-    'Orientación inicial.'
-  ]}
+            profesionales={detalles.profesionales}
 
-  profesionales={[
-    {
-      nombre: 'Camila Soto',
-      especialidad: 'Nutrición Clínica',
-      imagen: imagenCamila
-    },
-    {
-      nombre: 'Felipe Herrera',
-      especialidad: 'Nutrición Clínica y Metabólica',
-      imagen: imagenFelipe
-    }
-  ]}
+            precio={formatearPrecio(servicio.precio)}
 
-  precio="$20.000"
+            informacionExtra={detalles.informacionExtra}
 
-  informacionExtra="Esta consulta es ideal para comenzar. Después de la evaluación, el profesional puede orientar al paciente hacia un plan específico."
-/>
+          />
 
-{/* Tercer servicio: Plan Control de Peso */}
-<DetalleServicio
-  id="control-peso"
-
-  imagen={imagenPeso}
-
-  nombre="Plan Control de Peso"
-
-  tipo="HÁBITOS Y OBJETIVOS"
-
-  descripcion="Plan orientado a trabajar objetivos relacionados con el peso y mejorar hábitos alimentarios."
-
-  incluye={[
-    'Evaluación nutricional.',
-    'Registro de mediciones.',
-    'Plan alimentario personalizado.',
-    'Definición de metas.',
-    'Control de progreso.'
-  ]}
-
-  profesionales={[
-    {
-      nombre: 'Camila Soto',
-      especialidad: 'Control de Peso',
-      imagen: imagenCamila
-    },
-    {
-      nombre: 'Felipe Herrera',
-      especialidad: 'Nutrición Metabólica',
-      imagen: imagenFelipe
-    }
-  ]}
-
-  precio="$29.000"
-
-  informacionExtra="El objetivo es realizar cambios progresivos en la alimentación y revisar la evolución del paciente durante los controles."
-/>
-
-{/* Cuarto servicio: Plan Nutrición Deportiva */}
-<DetalleServicio
-  id="nutricion-deportiva"
-
-  alterno={true}
-
-  imagen={imagenDeportiva}
-
-  nombre="Plan Nutrición Deportiva"
-
-  tipo="ACTIVIDAD FÍSICA"
-
-  descripcion="Servicio especializado para personas que realizan actividad física y desean organizar su alimentación según sus entrenamientos."
-
-  incluye={[
-    'Evaluación nutricional.',
-    'Revisión de actividad física.',
-    'Planificación alimentaria.',
-    'Orientación pre y post ejercicio.',
-    'Seguimiento de objetivos.'
-  ]}
-
-  profesionales={[
-    {
-      nombre: 'Daniela Rojas',
-      especialidad: 'Nutrición Deportiva',
-      imagen: imagenDaniela
-    }
-  ]}
-
-  precio="$32.000"
-
-  informacionExtra="El plan considera el tipo de actividad, frecuencia de entrenamiento y objetivos de cada persona."
-/>
-
-{/* Quinto servicio: Plan Vegetariano y Vegano */}
-<DetalleServicio
-  id="vegetariano-vegano"
-
-  imagen={imagenVegetariano}
-
-  nombre="Plan Vegetariano y Vegano"
-
-  tipo="ALIMENTACIÓN BASADA EN PLANTAS"
-
-  descripcion="Orientación para personas que siguen o desean comenzar una alimentación vegetariana o vegana."
-
-  incluye={[
-    'Evaluación alimentaria.',
-    'Revisión de hábitos.',
-    'Planificación personalizada.',
-    'Educación alimentaria.',
-    'Seguimiento.'
-  ]}
-
-  profesionales={[
-    {
-      nombre: 'Valentina Muñoz',
-      especialidad: 'Nutrición Vegetariana y Vegana',
-      imagen: imagenValentina
-    }
-  ]}
-
-  precio="$30.000"
-
-  informacionExtra="La planificación considera las preferencias alimentarias y necesidades individuales de cada paciente."
-/>
-
-{/* Sexto servicio: Pack de Seguimiento */}
-<DetalleServicio
-  id="seguimiento"
-
-  // La clase alterna se activa mediante esta prop
-  alterno={true}
-
-  imagen={imagenSeguimiento}
-
-  nombre="Pack de Seguimiento"
-
-  tipo="CONTINUIDAD"
-
-  descripcion="Servicio para pacientes que ya realizaron una evaluación inicial y necesitan revisar su evolución."
-
-  incluye={[
-    'Control de progreso.',
-    'Revisión de objetivos.',
-    'Revisión de mediciones.',
-    'Ajustes del plan.',
-    'Nuevas recomendaciones.'
-  ]}
-
-  profesionales={[
-    {
-      nombre: 'Camila Soto',
-      especialidad: 'Nutrición Clínica',
-      imagen: imagenCamila
-    },
-    {
-      nombre: 'Valentina Muñoz',
-      especialidad: 'Nutrición Vegetariana y Vegana',
-      imagen: imagenValentina
-    }
-  ]}
-
-  precio="$24.000"
-
-  informacionExtra="Este servicio cuesta menos porque está dirigido a pacientes que ya cuentan con una evaluación y un plan previo."
-/>
-
+        )
+      })}
 
     </main>
   )

@@ -1,42 +1,52 @@
-
 /*
   MOLÉCULA: FormularioLogin.jsx
 
-  Representa el formulario del login.html original.
+  PROYECTO: NutriVida
+  TERCERA EVALUACIÓN
 
-  Conserva las seis validaciones de validarLogin.js.
+  CONSERVADO:
+  - Diseño visual original.
+  - Seis validaciones de validarLogin.js.
+  - Campos y botones del formulario.
+  - Redirección según el tipo de usuario.
 
-  Ahora permite:
-  - Iniciar sesión como administrador
-  - Iniciar sesión como paciente registrado
-  - Redirigir al usuario a la página correspondiente
+  ACTUALIZADO:
+  - Eliminamos las credenciales simuladas.
+  - Conectamos el formulario con Spring Boot.
+  - Utilizamos autenticación mediante JWT.
+  - El backend determina el rol del usuario.
 */
 
+// CONSERVADO: importaciones originales.
 import { useState } from 'react'
 
 import { Link, useNavigate } from 'react-router-dom'
 
 import { validarLogin } from '../../validaciones/validarLogin.js'
 
-// Funciones de las cuentas de pacientes
+// ACTUALIZADO:
+// Importamos la función que permite iniciar
+// sesión con cualquier rol desde el backend.
 import {
-  iniciarSesionCliente,
+  iniciarSesionUsuario,
   cerrarSesionCliente
 } from '../../datos/cuentas.js'
 
+
 function FormularioLogin() {
 
-  // Permite cambiar de página
+  // CONSERVADO: permite cambiar de página.
   const navigate = useNavigate()
 
-  // Correo ingresado
+  // CONSERVADO: correo ingresado.
   const [correo, setCorreo] = useState('')
 
-  // Contraseña ingresada
+  // CONSERVADO: contraseña ingresada.
   const [password, setPassword] = useState('')
 
-  // Evita enviar el formulario varias veces
+  // CONSERVADO: evita envíos repetidos.
   const [ingresando, setIngresando] = useState(false)
+
 
   // ==========================================
   // ENVIAR FORMULARIO
@@ -44,15 +54,16 @@ function FormularioLogin() {
 
   async function manejarEnvio(evento) {
 
-    // Evitamos que el navegador recargue la página
+    // Evitamos que el navegador recargue la página.
     evento.preventDefault()
 
     if (ingresando) {
       return
     }
 
+
     // ==========================================
-    // 1. VALIDACIONES ORIGINALES
+    // 1. CONSERVADO: VALIDACIONES ORIGINALES
     // ==========================================
 
     const error = validarLogin(correo, password)
@@ -66,85 +77,121 @@ function FormularioLogin() {
       return
     }
 
-    // Normalizamos el correo
+    // Normalizamos el correo.
     const correoNormalizado = correo.trim().toLowerCase()
 
-    // ==========================================
-    // 2. ACCESO DEL ADMINISTRADOR
-    // ==========================================
-
-    if (
-      correoNormalizado === 'admin@duoc.cl' &&
-      password === '1234'
-    ) {
-
-      // Cerramos una posible sesión de paciente
-      cerrarSesionCliente()
-
-      // Mantenemos la sesión original del administrador
-      localStorage.setItem(
-        'nutrividaSesion',
-        'activa'
-      )
-
-      alert('DATOS DE INICIO DE SESIÓN CORRECTOS')
-
-      // El administrador entra a su panel
-      navigate('/administrador')
-
-      return
-    }
 
     // ==========================================
-    // 3. ACCESO DE PACIENTES REGISTRADOS
+    // 2. NUEVO: AUTENTICACIÓN REAL CON JWT
     // ==========================================
 
     setIngresando(true)
 
     try {
 
-      // Revisamos si el correo y la contraseña
-      // corresponden a una cuenta registrada.
-      const accesoCorrecto = await iniciarSesionCliente(
+      // Enviamos el correo y la contraseña
+      // al backend mediante Axios.
+      //
+      // Spring Boot verifica las credenciales
+      // utilizando MySQL y BCrypt.
+
+      const usuario = await iniciarSesionUsuario(
         correoNormalizado,
         password
       )
 
-      if (accesoCorrecto) {
+      // El backend devuelve:
+      // usuario.token
+      // usuario.nombre
+      // usuario.correo
+      // usuario.rol
 
-        // No conservamos una sesión de administrador
-        localStorage.removeItem('nutrividaSesion')
+
+      // ==========================================
+      // 3. ACTUALIZADO: ACCESO DEL ADMINISTRADOR
+      // ==========================================
+
+      // Ya no utilizamos credenciales escritas
+      // directamente en el código de React.
+
+      if (usuario.rol === 'ADMIN') {
 
         alert('DATOS DE INICIO DE SESIÓN CORRECTOS')
 
-        // El paciente entra a su perfil
+        navigate('/administrador')
+
+        return
+      }
+
+
+      // ==========================================
+      // 4. ACTUALIZADO: ACCESO DEL PACIENTE
+      // ==========================================
+
+      if (usuario.rol === 'USER') {
+
+        alert('DATOS DE INICIO DE SESIÓN CORRECTOS')
+
         navigate('/perfil')
 
         return
       }
 
-      // Credenciales incorrectas
-      alert('CORREO O CONTRASEÑA INCORRECTOS')
+
+      // ==========================================
+      // 5. NUEVO: ROL NO HABILITADO
+      // ==========================================
+
+      // Si el usuario tiene un rol que todavía
+      // no posee una página asignada,
+      // cerramos su sesión.
+
+      cerrarSesionCliente()
+
+      alert('EL ROL DEL USUARIO NO ESTÁ HABILITADO')
+
 
     } catch (error) {
+
+      // ==========================================
+      // 6. NUEVO: MANEJO DE ERRORES DEL BACKEND
+      // ==========================================
 
       console.error(
         'Error al iniciar sesión:',
         error
       )
 
-      alert(
-        'NO FUE POSIBLE INICIAR SESIÓN. INTÉNTALO NUEVAMENTE.'
-      )
+      // Error 401: credenciales incorrectas.
+      if (error.response?.status === 401) {
+
+        alert('CORREO O CONTRASEÑA INCORRECTOS')
+
+      } else if (error.response?.status === 403) {
+
+        // Error 403: acceso denegado.
+        alert('NO TIENES PERMISOS PARA ACCEDER')
+
+      } else {
+
+        // Otros errores, por ejemplo:
+        // backend apagado o conexión interrumpida.
+
+        alert(
+          'NO FUE POSIBLE INICIAR SESIÓN. INTÉNTALO NUEVAMENTE.'
+        )
+      }
 
     } finally {
 
+      // CONSERVADO: habilitamos nuevamente el botón.
       setIngresando(false)
     }
   }
 
+
   // ==========================================
-  // ESTRUCTURA VISUAL ORIGINAL
+  // CONSERVADO: ESTRUCTURA VISUAL ORIGINAL
   // ==========================================
 
   return (
