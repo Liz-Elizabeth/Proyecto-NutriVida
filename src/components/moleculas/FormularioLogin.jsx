@@ -47,6 +47,9 @@ function FormularioLogin() {
   // CONSERVADO: evita envíos repetidos.
   const [ingresando, setIngresando] = useState(false)
 
+  // Mensaje contextual de error en el formulario.
+  const [errorMensaje, setErrorMensaje] = useState('')
+
 
   // ==========================================
   // ENVIAR FORMULARIO
@@ -61,6 +64,8 @@ function FormularioLogin() {
       return
     }
 
+    setErrorMensaje('')
+
 
     // ==========================================
     // 1. CONSERVADO: VALIDACIONES ORIGINALES
@@ -70,6 +75,7 @@ function FormularioLogin() {
 
     if (error !== null) {
 
+      setErrorMensaje(error.mensaje)
       alert(error.mensaje)
 
       document.getElementById(error.campo)?.focus()
@@ -165,11 +171,13 @@ function FormularioLogin() {
       // Error 401: credenciales incorrectas.
       if (error.response?.status === 401) {
 
+        setErrorMensaje('CORREO O CONTRASEÑA INCORRECTOS')
         alert('CORREO O CONTRASEÑA INCORRECTOS')
 
       } else if (error.response?.status === 403) {
 
         // Error 403: acceso denegado.
+        setErrorMensaje('NO TIENES PERMISOS PARA ACCEDER')
         alert('NO TIENES PERMISOS PARA ACCEDER')
 
       } else {
@@ -177,6 +185,7 @@ function FormularioLogin() {
         // Otros errores, por ejemplo:
         // backend apagado o conexión interrumpida.
 
+        setErrorMensaje('NO FUE POSIBLE INICIAR SESIÓN. INTÉNTALO NUEVAMENTE.')
         alert(
           'NO FUE POSIBLE INICIAR SESIÓN. INTÉNTALO NUEVAMENTE.'
         )
@@ -222,9 +231,13 @@ function FormularioLogin() {
         <input
           type="email"
           id="correoLogin"
+          autoComplete="email"
           placeholder="ejemplo@correo.cl"
           value={correo}
-          onChange={(evento) => setCorreo(evento.target.value)}
+          onChange={(evento) => {
+            setCorreo(evento.target.value)
+            setErrorMensaje('')
+          }}
         />
 
         {/* CONTRASEÑA */}
@@ -235,10 +248,20 @@ function FormularioLogin() {
         <input
           type="password"
           id="passwordLogin"
+          autoComplete="current-password"
           placeholder="Ingresa tu contraseña"
           value={password}
-          onChange={(evento) => setPassword(evento.target.value)}
+          onChange={(evento) => {
+            setPassword(evento.target.value)
+            setErrorMensaje('')
+          }}
         />
+
+        {errorMensaje !== '' && (
+          <p role="alert" style={{ color: '#b42318', fontWeight: 600 }}>
+            {errorMensaje}
+          </p>
+        )}
 
         {/* BOTÓN INICIAR SESIÓN */}
         <button

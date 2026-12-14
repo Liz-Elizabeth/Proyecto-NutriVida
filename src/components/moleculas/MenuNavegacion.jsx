@@ -48,9 +48,9 @@ function MenuNavegacion() {
 
       {/* CONSERVADO: enlaces originales */}
 
-      <a href="/">Inicio</a>
+      <Link to="/">Inicio</Link>
 
-      <a href="/servicios">Servicios</a>
+      <Link to="/servicios">Servicios</Link>
 
       <a href="/#nosotros">Nosotros</a>
 

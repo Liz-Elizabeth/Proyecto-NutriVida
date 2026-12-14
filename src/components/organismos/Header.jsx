@@ -1,5 +1,6 @@
 
 import React from 'react'
+import { Link } from 'react-router-dom'
 
 // Importamos el átomo que muestra el logo de NutriVida
 import Logo from '../atomos/Logo.jsx'
@@ -19,9 +20,9 @@ function Header() {
       <div className="contenedor encabezado">
 
         {/* Átomo: logo de NutriVida */}
-        <a href="/" className="logo">
+        <Link to="/" className="logo">
           <Logo />
-        </a>
+        </Link>
 
         {/* Molécula: menú de navegación */}
         <MenuNavegacion />

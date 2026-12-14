@@ -58,11 +58,15 @@ function FormularioRegistro() {
   // Evita registrar dos veces mientras se procesa
   const [registrando, setRegistrando] = useState(false)
 
+  // Mensaje contextual de error en el formulario.
+  const [errorMensaje, setErrorMensaje] = useState('')
+
   // ==========================================
   // FUNCIÓN PARA ACTUALIZAR LOS CAMPOS
   // ==========================================
 
   function cambiarCampo(evento) {
+    setErrorMensaje('')
 
     // Identificamos qué campo cambió
     const id = evento.target.id
@@ -112,12 +116,15 @@ function FormularioRegistro() {
       return
     }
 
+    setErrorMensaje('')
+
     // Ejecutamos las validaciones originales
     const error = validarRegistro(datos)
 
     // Si existe un error, mostramos su mensaje
     if (error !== null) {
 
+      setErrorMensaje(error.mensaje)
       alert(error.mensaje)
 
       // Colocamos el cursor en el campo incorrecto
@@ -137,6 +144,7 @@ function FormularioRegistro() {
       // Por ejemplo, si el correo ya estaba registrado
       if (!resultado.correcto) {
 
+        setErrorMensaje(resultado.mensaje)
         alert(resultado.mensaje)
 
         return
@@ -152,6 +160,7 @@ function FormularioRegistro() {
 
       console.error('Error al registrar la cuenta:', error)
 
+      setErrorMensaje('NO FUE POSIBLE COMPLETAR EL REGISTRO. INTÉNTALO NUEVAMENTE.')
       alert(
         'NO FUE POSIBLE COMPLETAR EL REGISTRO. INTÉNTALO NUEVAMENTE.'
       )
@@ -213,6 +222,7 @@ function FormularioRegistro() {
             <input
               type="text"
               id="nombreRegistro"
+              autoComplete="given-name"
               maxLength="50"
               placeholder="Ingresa tu nombre"
               value={datos.nombreRegistro}
@@ -230,6 +240,7 @@ function FormularioRegistro() {
             <input
               type="text"
               id="apellidoRegistro"
+              autoComplete="family-name"
               maxLength="100"
               placeholder="Ingresa tus apellidos"
               value={datos.apellidoRegistro}
@@ -248,6 +259,7 @@ function FormularioRegistro() {
         <input
           type="email"
           id="correoRegistro"
+          autoComplete="email"
           maxLength="100"
           placeholder="ejemplo@gmail.com"
           value={datos.correoRegistro}
@@ -267,6 +279,7 @@ function FormularioRegistro() {
         <input
           type="date"
           id="fechaNacimiento"
+          autoComplete="bday"
           value={datos.fechaNacimiento}
           onChange={cambiarCampo}
         />
@@ -402,6 +415,7 @@ function FormularioRegistro() {
         <input
           type="text"
           id="direccionRegistro"
+          autoComplete="street-address"
           maxLength="300"
           placeholder="Ingresa tu dirección"
           value={datos.direccionRegistro}
@@ -420,6 +434,7 @@ function FormularioRegistro() {
             <input
               type="password"
               id="passwordRegistro"
+              autoComplete="new-password"
               maxLength="72"
               placeholder="Entre 8 y 72 caracteres"
               value={datos.passwordRegistro}
@@ -437,6 +452,7 @@ function FormularioRegistro() {
             <input
               type="password"
               id="confirmarPassword"
+              autoComplete="new-password"
               maxLength="72"
               placeholder="Repite tu contraseña"
               value={datos.confirmarPassword}
@@ -446,6 +462,12 @@ function FormularioRegistro() {
           </div>
 
         </div>
+
+        {errorMensaje !== '' && (
+          <p role="alert" style={{ color: '#b42318', fontWeight: 600 }}>
+            {errorMensaje}
+          </p>
+        )}
 
         {/* BOTÓN PARA REGISTRAR LA CUENTA */}
         <button

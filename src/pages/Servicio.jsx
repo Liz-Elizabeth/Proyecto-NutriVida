@@ -21,7 +21,7 @@
 */
 
 import { useState, useEffect } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 import DetalleServicio from '../components/organismos/DetalleServicio.jsx'
 
@@ -368,12 +368,12 @@ function Servicio() {
             profesionales que pueden acompañarte.
           </p>
 
-          <a
-            href="/servicios"
+          <Link
+            to="/servicios"
             className="boton-secundario"
           >
             Volver a Servicios
-          </a>
+          </Link>
 
         </div>
 

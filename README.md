@@ -77,9 +77,17 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-5. Ingresar desde el navegador a:
+5. Ejecutar pruebas unitarias (67 casos con Vitest):
+
+```powershell
+npm.cmd test
+```
+
+6. Ingresar desde el navegador a:
 
 http://localhost:5173
+
+> También puede levantarse todo el stack con `docker compose up --build` desde la carpeta raíz.
 
 ## 6. Configuración del backend
 
@@ -225,5 +233,4 @@ El almacenamiento del token en LocalStorage
 corresponde a una solución académica que requiere
 mejoras antes de utilizarse en producción.
 
-La instalación completa en otro computador
-aún debe verificarse.
+El plan de pruebas y la documentación completa se encuentran en `../docs/`.
